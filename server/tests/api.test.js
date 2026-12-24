@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+import app from "../src/app.js";
+import { pool } from "../src/config/db.js";
+import { initSSLCommerz } from "../src/config/payment.js";
+
+let server;
+let baseUrl;
+
+const request = async (path, options = {}) => {
+  const res = await fetch(`${baseUrl}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+  const body = await res.json().catch(() => ({}));
+  return { status: res.status, body };
+};
+
+test.before(async () => {
+  server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const { port } = server.address();
+  baseUrl = `http://127.0.0.1:${port}`;
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await pool.end();
+});
+
+test("rejects admin self-registration via role validation", async () => {
+  const res = await request("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({
+      fullName: "Attacker",
+      email: "attacker@example.com",
+      mobile: "01799999999",
+      password: "Password123!",
+      role: "admin",
+    }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test("blocks student token from admin endpoint and verifies public seat listing", async () => {
+  const loginRes = await request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({
+      identifier: "student@messarea.com",
+      password: "Password123!",
+    }),
+  });
+  assert.equal(loginRes.status, 200);
+  assert.ok(loginRes.body.token);
+
+  const adminRes = await request("/api/admin/users", {
+    headers: { Authorization: `Bearer ${loginRes.body.token}` },
+  });
+  assert.equal(adminRes.status, 403);
+
+  const seatsRes = await request("/api/seats?availableOnly=true&limit=5");
+  assert.equal(seatsRes.status, 200);
+  assert.ok(Array.isArray(seatsRes.body.seats));
+  assert.ok(seatsRes.body.seats.length > 0);
+});
+
+test("enforces idempotency and prevents concurrent double booking on the same seat", async () => {
+  const [s1Login, s2Login, seatsRes] = await Promise.all([
+    request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        identifier: "student@messarea.com",
+        password: "Password123!",
+      }),
+    }),
+    request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        identifier: "student2@messarea.com",
+        password: "Password123!",
+      }),
+    }),
+    request("/api/seats?availableOnly=true&limit=5"),
+  ]);
+
+  const token1 = s1Login.body.token;
+  const token2 = s2Login.body.token;
+  const targetSeat = seatsRes.body.seats[0];
+  const moveInDate = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10);
+  const idempKey = `test-idemp-${Date.now()}`;
+
+  // Simultaneous booking attempts by two students for the same seat
+  const [r1, r2] = await Promise.all([
+    request("/api/bookings", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token1}` },
+      body: JSON.stringify({
+        seatId: targetSeat.id,
+        moveInDate,
+        idempotencyKey: idempKey,
+      }),
+    }),
+    request("/api/bookings", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token2}` },
+      body: JSON.stringify({
+        seatId: targetSeat.id,
+        moveInDate,
+        idempotencyKey: `other-${Date.now()}`,
+      }),
+    }),
+  ]);
+
+  const statuses = [r1.status, r2.status].sort();
+  assert.deepEqual(statuses, [201, 409]);
+
+  const winnerToken = r1.status === 201 ? token1 : token2;
+  const winnerBookingId = r1.status === 201 ? r1.body.booking.id : r2.body.booking.id;
+
+  // Retry with same idempotencyKey by winner must return same booking without duplicate
+  if (r1.status === 201) {
+    const retry = await request("/api/bookings", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token1}` },
+      body: JSON.stringify({
+        seatId: targetSeat.id,
+        moveInDate,
+        idempotencyKey: idempKey,
+      }),
+    });
+    assert.equal(retry.status, 200);
+    assert.equal(retry.body.booking.id, winnerBookingId);
+  }
+
+  // Cleanup the test booking so seeded seats stay available
+  await request(`/api/bookings/${winnerBookingId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${winnerToken}` },
+  });
+});
+
+test("sslcommerz sandbox session initialization succeeds with configured store credentials", async () => {
+  const res = await initSSLCommerz({
+    total_amount: "5200.00",
+    currency: "BDT",
+    tran_id: `MATEST-${Date.now()}`,
+    success_url: "http://localhost:5000/api/payments/ssl/success",
+    fail_url: "http://localhost:5000/api/payments/ssl/fail",
+    cancel_url: "http://localhost:5000/api/payments/ssl/cancel",
+    ipn_url: "http://localhost:5000/api/payments/ssl/ipn",
+    shipping_method: "NO",
+    product_name: "messArea Test Seat",
+    product_category: "Hostel Accommodation",
+    product_profile: "general",
+    cus_name: "Test Student",
+    cus_email: "student@messarea.com",
+    cus_add1: "Dhaka",
+    cus_city: "Dhaka",
+    cus_country: "Bangladesh",
+    cus_phone: "01700000004",
+  });
+  assert.equal(res.status, "SUCCESS");
+  assert.ok(res.GatewayPageURL);
+});
