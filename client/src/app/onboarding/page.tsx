@@ -11,6 +11,25 @@ import {
 } from "@/lib/validation";
 import { User } from "@/types";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { getRoleTheme } from "@/lib/roleTheme";
+
+function RequiredLabel({
+  htmlFor,
+  children,
+}: {
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="block text-xs font-medium text-slate-700"
+    >
+      {children}
+      <span className="ml-0.5 text-red-600">*</span>
+    </label>
+  );
+}
 
 export default function UnifiedOnboardingPage() {
   const router = useRouter();
@@ -23,6 +42,7 @@ export default function UnifiedOnboardingPage() {
   const [mobile, setMobile] = useState(user?.mobile || "");
 
   const [studentForm, setStudentForm] = useState({
+    avatarUrl: "",
     institution: "",
     city: "Dhaka",
     area: "",
@@ -37,7 +57,7 @@ export default function UnifiedOnboardingPage() {
   const [managerForm, setManagerForm] = useState({
     name: "",
     description: "",
-    imageUrl: "/images/room-single.jpg",
+    imageUrl: "",
     city: "Dhaka",
     area: "",
     address: "",
@@ -69,6 +89,15 @@ export default function UnifiedOnboardingPage() {
       contactEmail: prev.contactEmail || user.email,
     }));
   }, [user, router]);
+
+  const theme = getRoleTheme(
+    user,
+    null,
+    role === "student" ? studentForm.gender : undefined,
+    role
+  );
+
+  const canSwitchRole = user?.authProvider === "google";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,405 +165,503 @@ export default function UnifiedOnboardingPage() {
   return (
     <RoleGuard requireOnboarding={false}>
       <div className="mx-auto max-w-2xl px-4 py-10">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-          <h1 className="text-xl font-bold text-[#141413]">
-            Complete your profile
-          </h1>
-
-          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-lg bg-[#f6f6f4] p-1">
-            <button
-              type="button"
-              onClick={() => setRole("student")}
-              className={`rounded-md py-2 text-xs font-semibold ${
-                role === "student"
-                  ? "bg-[#141413] text-white"
-                  : "text-slate-600 hover:text-[#141413]"
-              }`}
-            >
-              Student
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole("manager")}
-              className={`rounded-md py-2 text-xs font-semibold ${
-                role === "manager"
-                  ? "bg-[#141413] text-white"
-                  : "text-slate-600 hover:text-[#141413]"
-              }`}
-            >
-              Hostel Manager
-            </button>
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className={`px-6 py-5 text-white ${theme.gradientBg}`}>
+            <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+              {role === "manager" ? "Hostel Manager" : "Student"} Registration
+            </span>
+            <h1 className="mt-2 text-xl font-bold">Complete your profile</h1>
+            <p className="mt-0.5 text-xs text-white/85">
+              All fields marked with * are required.
+            </p>
           </div>
 
-          {error ? (
-            <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              {error}
-            </div>
-          ) : null}
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Full name
-                </label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                  required
-                />
+          <div className="p-6 sm:p-8">
+            {canSwitchRole ? (
+              <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-lg bg-[#f6f6f4] p-1">
+                <button
+                  type="button"
+                  onClick={() => setRole("student")}
+                  className={`rounded-md py-2 text-xs font-semibold ${
+                    role === "student"
+                      ? "bg-[#141413] text-white"
+                      : "text-slate-600 hover:text-[#141413]"
+                  }`}
+                >
+                  Student
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole("manager")}
+                  className={`rounded-md py-2 text-xs font-semibold ${
+                    role === "manager"
+                      ? "bg-[#141413] text-white"
+                      : "text-slate-600 hover:text-[#141413]"
+                  }`}
+                >
+                  Hostel Manager
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={user?.email || ""}
-                  readOnly
-                  className="mt-1 h-10 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-600"
-                />
+            ) : null}
+
+            {error ? (
+              <div className="mb-5 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {error}
               </div>
-            </div>
+            ) : null}
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700">
-                Mobile
-              </label>
-              <input
-                type="tel"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                placeholder="017XXXXXXXX"
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                required
-              />
-            </div>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Section 1: Account & Identity */}
+              <div className="space-y-4">
+                <h2 className="border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  1. Personal Information
+                </h2>
 
-            {role === "student" ? (
-              <div className="space-y-4 border-t border-slate-200 pt-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Institution
-                    </label>
-                    <input
-                      type="text"
-                      value={studentForm.institution}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, institution: e.target.value })
-                      }
-                      placeholder="Dhaka University"
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Gender
-                    </label>
-                    <select
-                      value={studentForm.gender}
-                      onChange={(e) =>
-                        setStudentForm({
-                          ...studentForm,
-                          gender: e.target.value as "male" | "female" | "other",
-                        })
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
-                    >
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      City
-                    </label>
-                    <input
-                      type="text"
-                      value={studentForm.city}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, city: e.target.value })
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Area
-                    </label>
-                    <input
-                      type="text"
-                      value={studentForm.area}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, area: e.target.value })
-                      }
-                      placeholder="Dhanmondi"
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
-                  </div>
-                </div>
+                {role === "student" ? (
+                  <ImageUploadField
+                    label="Student Passport / Profile Photo (Upload Required)"
+                    value={studentForm.avatarUrl}
+                    onChange={(url) =>
+                      setStudentForm({ ...studentForm, avatarUrl: url })
+                    }
+                    required
+                    allowUrlPaste={false}
+                    isAvatar
+                  />
+                ) : null}
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Present address
-                  </label>
+                  <RequiredLabel htmlFor="ob-fullName">Full name</RequiredLabel>
                   <input
+                    id="ob-fullName"
                     type="text"
-                    value={studentForm.presentAddress}
-                    onChange={(e) =>
-                      setStudentForm({ ...studentForm, presentAddress: e.target.value })
-                    }
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
                     required
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Permanent address
-                  </label>
-                  <input
-                    type="text"
-                    value={studentForm.permanentAddress}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        permanentAddress: e.target.value,
-                      })
-                    }
-                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                    required
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Father&apos;s name
-                    </label>
+                    <RequiredLabel htmlFor="ob-email">Email</RequiredLabel>
                     <input
-                      type="text"
-                      value={studentForm.fatherName}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, fatherName: e.target.value })
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
+                      id="ob-email"
+                      type="email"
+                      value={user?.email || ""}
+                      readOnly
+                      className="mt-1 h-10 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Mother&apos;s name
-                    </label>
+                    <RequiredLabel htmlFor="ob-mobile">Mobile</RequiredLabel>
                     <input
-                      type="text"
-                      value={studentForm.motherName}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, motherName: e.target.value })
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Guardian mobile
-                    </label>
-                    <input
+                      id="ob-mobile"
                       type="tel"
-                      value={studentForm.guardianMobile}
-                      onChange={(e) =>
-                        setStudentForm({
-                          ...studentForm,
-                          guardianMobile: e.target.value,
-                        })
-                      }
-                      placeholder="018XXXXXXXX"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      placeholder="017XXXXXXXX"
                       className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
                       required
                     />
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-4 border-t border-slate-200 pt-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Hostel / Mess name
-                    </label>
-                    <input
-                      type="text"
-                      value={managerForm.name}
-                      onChange={(e) =>
-                        setManagerForm({ ...managerForm, name: e.target.value })
-                      }
-                      placeholder="Crescent Student Mess"
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
+
+              {role === "student" ? (
+                <>
+                  {/* Section 2: Academic & Location */}
+                  <div className="space-y-4">
+                    <h2 className="border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      2. Academic &amp; Address Details
+                    </h2>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <RequiredLabel htmlFor="st-inst">
+                          Institution
+                        </RequiredLabel>
+                        <input
+                          id="st-inst"
+                          type="text"
+                          value={studentForm.institution}
+                          onChange={(e) =>
+                            setStudentForm({
+                              ...studentForm,
+                              institution: e.target.value,
+                            })
+                          }
+                          placeholder="Dhaka University"
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <RequiredLabel htmlFor="st-gender">Gender</RequiredLabel>
+                        <select
+                          id="st-gender"
+                          value={studentForm.gender}
+                          onChange={(e) =>
+                            setStudentForm({
+                              ...studentForm,
+                              gender: e.target.value as
+                                | "male"
+                                | "female"
+                                | "other",
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                        >
+                          <option value="male">Male (Purple theme)</option>
+                          <option value="female">
+                            Female (Light Maroon theme)
+                          </option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <RequiredLabel htmlFor="st-city">City</RequiredLabel>
+                        <input
+                          id="st-city"
+                          type="text"
+                          value={studentForm.city}
+                          onChange={(e) =>
+                            setStudentForm({
+                              ...studentForm,
+                              city: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <RequiredLabel htmlFor="st-area">Area</RequiredLabel>
+                        <input
+                          id="st-area"
+                          type="text"
+                          value={studentForm.area}
+                          onChange={(e) =>
+                            setStudentForm({
+                              ...studentForm,
+                              area: e.target.value,
+                            })
+                          }
+                          placeholder="Dhanmondi"
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <RequiredLabel htmlFor="st-pres">
+                        Present address
+                      </RequiredLabel>
+                      <input
+                        id="st-pres"
+                        type="text"
+                        value={studentForm.presentAddress}
+                        onChange={(e) =>
+                          setStudentForm({
+                            ...studentForm,
+                            presentAddress: e.target.value,
+                          })
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <RequiredLabel htmlFor="st-perm">
+                        Permanent address
+                      </RequiredLabel>
+                      <input
+                        id="st-perm"
+                        type="text"
+                        value={studentForm.permanentAddress}
+                        onChange={(e) =>
+                          setStudentForm({
+                            ...studentForm,
+                            permanentAddress: e.target.value,
+                          })
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
                   </div>
+
+                  {/* Section 3: Guardian Verification */}
+                  <div className="space-y-4">
+                    <h2 className="border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      3. Guardian Details
+                    </h2>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <RequiredLabel htmlFor="st-father">
+                          Father&apos;s name
+                        </RequiredLabel>
+                        <input
+                          id="st-father"
+                          type="text"
+                          value={studentForm.fatherName}
+                          onChange={(e) =>
+                            setStudentForm({
+                              ...studentForm,
+                              fatherName: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <RequiredLabel htmlFor="st-mother">
+                          Mother&apos;s name
+                        </RequiredLabel>
+                        <input
+                          id="st-mother"
+                          type="text"
+                          value={studentForm.motherName}
+                          onChange={(e) =>
+                            setStudentForm({
+                              ...studentForm,
+                              motherName: e.target.value,
+                            })
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <RequiredLabel htmlFor="st-gmob">
+                        Guardian mobile
+                      </RequiredLabel>
+                      <input
+                        id="st-gmob"
+                        type="tel"
+                        value={studentForm.guardianMobile}
+                        onChange={(e) =>
+                          setStudentForm({
+                            ...studentForm,
+                            guardianMobile: e.target.value,
+                          })
+                        }
+                        placeholder="018XXXXXXXX"
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-4">
+                  <h2 className="border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    2. Hostel / Mess Information
+                  </h2>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <RequiredLabel htmlFor="mg-name">
+                        Hostel / Mess name
+                      </RequiredLabel>
+                      <input
+                        id="mg-name"
+                        type="text"
+                        value={managerForm.name}
+                        onChange={(e) =>
+                          setManagerForm({ ...managerForm, name: e.target.value })
+                        }
+                        placeholder="Crescent Student Mess"
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <RequiredLabel htmlFor="mg-gender">
+                        Resident type
+                      </RequiredLabel>
+                      <select
+                        id="mg-gender"
+                        value={managerForm.genderType}
+                        onChange={(e) =>
+                          setManagerForm({
+                            ...managerForm,
+                            genderType: e.target.value as
+                              | "male"
+                              | "female"
+                              | "coed",
+                          })
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                      >
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="coed">Co-ed</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <ImageUploadField
+                    label="Hostel Cover Photo (Upload Required)"
+                    value={managerForm.imageUrl}
+                    onChange={(url) =>
+                      setManagerForm({ ...managerForm, imageUrl: url })
+                    }
+                    required
+                    allowUrlPaste={false}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <RequiredLabel htmlFor="mg-city">City</RequiredLabel>
+                      <input
+                        id="mg-city"
+                        type="text"
+                        value={managerForm.city}
+                        onChange={(e) =>
+                          setManagerForm({
+                            ...managerForm,
+                            city: e.target.value,
+                          })
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <RequiredLabel htmlFor="mg-area">Area</RequiredLabel>
+                      <input
+                        id="mg-area"
+                        type="text"
+                        value={managerForm.area}
+                        onChange={(e) =>
+                          setManagerForm({
+                            ...managerForm,
+                            area: e.target.value,
+                          })
+                        }
+                        placeholder="Uttara Sector 11"
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Resident type
-                    </label>
-                    <select
-                      value={managerForm.genderType}
+                    <RequiredLabel htmlFor="mg-addr">Full address</RequiredLabel>
+                    <input
+                      id="mg-addr"
+                      type="text"
+                      value={managerForm.address}
                       onChange={(e) =>
                         setManagerForm({
                           ...managerForm,
-                          genderType: e.target.value as "male" | "female" | "coed",
+                          address: e.target.value,
                         })
                       }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
-                    >
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
-                      <option value="coed">Co-ed</option>
-                    </select>
+                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
                   </div>
-                </div>
 
-                <ImageUploadField
-                  label="Hostel photo"
-                  value={managerForm.imageUrl}
-                  onChange={(url) =>
-                    setManagerForm({ ...managerForm, imageUrl: url })
-                  }
-                  required
-                />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <RequiredLabel htmlFor="mg-rooms">
+                        Total rooms
+                      </RequiredLabel>
+                      <input
+                        id="mg-rooms"
+                        type="number"
+                        min={1}
+                        value={managerForm.totalRooms}
+                        onChange={(e) =>
+                          setManagerForm({
+                            ...managerForm,
+                            totalRooms: e.target.value,
+                          })
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <RequiredLabel htmlFor="mg-size">
+                        Mess capacity
+                      </RequiredLabel>
+                      <input
+                        id="mg-size"
+                        type="number"
+                        min={1}
+                        value={managerForm.messSize}
+                        onChange={(e) =>
+                          setManagerForm({
+                            ...managerForm,
+                            messSize: e.target.value,
+                          })
+                        }
+                        className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                        required
+                      />
+                    </div>
+                  </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      City
-                    </label>
+                    <RequiredLabel htmlFor="mg-fac">
+                      Facilities (comma separated)
+                    </RequiredLabel>
                     <input
+                      id="mg-fac"
                       type="text"
-                      value={managerForm.city}
+                      value={managerForm.facilitiesText}
                       onChange={(e) =>
-                        setManagerForm({ ...managerForm, city: e.target.value })
+                        setManagerForm({
+                          ...managerForm,
+                          facilitiesText: e.target.value,
+                        })
                       }
                       className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
                       required
                     />
                   </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Area
-                    </label>
-                    <input
-                      type="text"
-                      value={managerForm.area}
+                    <RequiredLabel htmlFor="mg-desc">Description</RequiredLabel>
+                    <textarea
+                      id="mg-desc"
+                      rows={3}
+                      value={managerForm.description}
                       onChange={(e) =>
-                        setManagerForm({ ...managerForm, area: e.target.value })
+                        setManagerForm({
+                          ...managerForm,
+                          description: e.target.value,
+                        })
                       }
-                      placeholder="Uttara Sector 11"
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      placeholder="Short description of rules, meal schedule, and nearby landmarks..."
+                      className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"
                       required
                     />
                   </div>
                 </div>
+              )}
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Address
-                  </label>
-                  <input
-                    type="text"
-                    value={managerForm.address}
-                    onChange={(e) =>
-                      setManagerForm({ ...managerForm, address: e.target.value })
-                    }
-                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                    required
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Total rooms
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={managerForm.totalRooms}
-                      onChange={(e) =>
-                        setManagerForm({ ...managerForm, totalRooms: e.target.value })
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">
-                      Mess capacity
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={managerForm.messSize}
-                      onChange={(e) =>
-                        setManagerForm({ ...managerForm, messSize: e.target.value })
-                      }
-                      className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Facilities (comma separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={managerForm.facilitiesText}
-                    onChange={(e) =>
-                      setManagerForm({
-                        ...managerForm,
-                        facilitiesText: e.target.value,
-                      })
-                    }
-                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Description
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={managerForm.description}
-                    onChange={(e) =>
-                      setManagerForm({ ...managerForm, description: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"
-                  />
-                </div>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="h-11 w-full rounded-lg bg-[#0f766e] text-sm font-semibold text-white hover:bg-[#115e59] disabled:opacity-50"
-            >
-              {submitting ? "Saving..." : "Save and continue"}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={submitting}
+                className={`h-11 w-full rounded-lg text-sm font-semibold text-white disabled:opacity-50 ${theme.solidBg} ${theme.solidHoverBg}`}
+              >
+                {submitting ? "Saving..." : "Save and continue"}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </RoleGuard>

@@ -4,12 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import {
-  Booking,
-  NotificationItem,
-  Seat,
-  StudentPaymentRecord,
-} from "@/types";
+import { Booking, NotificationItem, Seat, StudentPaymentRecord } from "@/types";
+import { getRoleTheme } from "@/lib/roleTheme";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatCard } from "@/components/seats/SeatCard";
@@ -21,7 +17,8 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 type HistoryTab = "notifications" | "payments" | "past" | "favorites";
 
 export default function StudentDashboardPage() {
-  const { user } = useAuth();
+  const { user, studentProfile } = useAuth();
+  const theme = getRoleTheme(user, studentProfile);
   const [summary, setSummary] = useState<Record<string, number | string>>({});
   const [chart, setChart] = useState<{ status: string; count: number }[]>([]);
   const [nearby, setNearby] = useState<Seat[]>([]);
@@ -182,14 +179,33 @@ export default function StudentDashboardPage() {
   return (
     <RoleGuard allowedRoles={["student"]}>
       <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#141413]">
-            Student Dashboard
-          </h1>
-          <p className="text-sm text-slate-600">
-            Nearby verified seats, booking confirmations, receipts, and stay
-            history.
-          </p>
+        <div className={`no-print flex flex-wrap items-center justify-between gap-4 rounded-xl p-6 text-white ${theme.gradientBg}`}>
+          <div className="flex items-center gap-4">
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.fullName}
+                className="h-14 w-14 rounded-full border-2 border-white/60 object-cover"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/50 bg-white/15 text-lg font-bold">
+                {user?.fullName?.charAt(0).toUpperCase() || "S"}
+              </div>
+            )}
+            <div>
+              <h1 className="text-xl font-bold sm:text-2xl">
+                {user?.fullName || "Student"}
+              </h1>
+              <p className="text-xs text-white/85">
+                {studentProfile?.institution
+                  ? `${studentProfile.institution} · ${studentProfile.area}, ${studentProfile.city}`
+                  : "Nearby verified seats, booking receipts, and stay history"}
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
+            {studentProfile?.gender || "Student"} Portal
+          </span>
         </div>
 
         {error ? <ErrorBanner message={error} onRetry={loadData} /> : null}

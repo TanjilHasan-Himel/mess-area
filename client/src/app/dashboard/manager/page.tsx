@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, X } from "lucide-react";
+import { Download, Printer, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { getRoleTheme } from "@/lib/roleTheme";
 import { Booking, Hostel, Seat } from "@/types";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
@@ -13,6 +15,8 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { formatRoomType } from "@/lib/imageUrl";
 
 export default function ManagerDashboardPage() {
+  const { user } = useAuth();
+  const theme = getRoleTheme(user, null, undefined, "manager");
   const [hostel, setHostel] = useState<Hostel | null>(null);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -139,28 +143,23 @@ export default function ManagerDashboardPage() {
   return (
     <RoleGuard allowedRoles={["manager"]}>
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className={`no-print flex flex-wrap items-center justify-between gap-3 rounded-xl p-6 text-white ${theme.gradientBg}`}>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#141413]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
               Hostel Manager Workspace
+            </p>
+            <h1 className="mt-1 text-2xl font-bold">
+              {hostel ? hostel.name : "Your Hostel"}
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="mt-0.5 text-xs text-white/85">
               {hostel
-                ? `${hostel.name} · ${hostel.area}, ${hostel.city}`
+                ? `${hostel.area}, ${hostel.city} · ${hostel.address}`
                 : "Manage your seats and incoming student bookings."}
             </p>
           </div>
           {hostel ? (
-            <span
-              className={`rounded px-3 py-1 text-xs font-semibold capitalize ${
-                hostel.verification_status === "verified"
-                  ? "bg-emerald-100 text-emerald-800"
-                  : hostel.verification_status === "rejected"
-                  ? "bg-red-100 text-red-800"
-                  : "bg-amber-100 text-amber-800"
-              }`}
-            >
-              Hostel Status: {hostel.verification_status}
+            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
+              Status: {hostel.verification_status}
             </span>
           ) : null}
         </div>
@@ -370,9 +369,9 @@ export default function ManagerDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => setSelectedStudentBooking(b)}
-                                className="rounded border border-slate-300 px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50"
+                                className="rounded border border-emerald-300 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-100"
                               >
-                                Student Info
+                                Admission Form
                               </button>
                               {b.status === "paid" ? (
                                 <>
@@ -419,13 +418,13 @@ export default function ManagerDashboardPage() {
           </>
         )}
 
-        {/* Student Verification Info Modal */}
+        {/* Student Admission & Verification Form Modal (Printable with Photo) */}
         {selectedStudentBooking ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 print:static print:bg-white print:p-0">
+            <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+              <div className="no-print flex items-center justify-between border-b border-slate-200 pb-3">
                 <h3 className="text-base font-bold text-[#141413]">
-                  Student Booking &amp; Verification Form
+                  Student Admission &amp; Verification Form
                 </h3>
                 <button
                   type="button"
@@ -436,64 +435,123 @@ export default function ManagerDashboardPage() {
                 </button>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                <div>
-                  <p className="text-slate-500">Student Name</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.student_name}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Mobile &amp; Email</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.student_mobile || "N/A"} &middot;{" "}
-                    {selectedStudentBooking.student_email}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Institution</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.institution || "N/A"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Guardian Mobile</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.guardian_mobile || "N/A"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Father&apos;s Name</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.father_name || "N/A"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Mother&apos;s Name</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.mother_name || "N/A"}
-                  </p>
-                </div>
-                <div className="sm:col-span-2">
-                  <p className="text-slate-500">Present Address</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.present_address || "N/A"}
-                  </p>
-                </div>
-                <div className="sm:col-span-2">
-                  <p className="text-slate-500">Permanent Address</p>
-                  <p className="font-semibold text-[#141413]">
-                    {selectedStudentBooking.permanent_address || "N/A"}
-                  </p>
-                </div>
-                {selectedStudentBooking.student_note ? (
-                  <div className="sm:col-span-2">
-                    <p className="text-slate-500">Student Note</p>
-                    <p className="rounded bg-[#f6f6f4] p-2 text-[#141413]">
-                      {selectedStudentBooking.student_note}
+              <div className="mt-4 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                  <div className="flex items-center gap-4">
+                    {selectedStudentBooking.student_avatar_url ? (
+                      <img
+                        src={selectedStudentBooking.student_avatar_url}
+                        alt={selectedStudentBooking.student_name || "Student"}
+                        className="h-20 w-20 rounded-lg border border-slate-300 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs font-semibold text-slate-400">
+                        No Photo
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                        messArea Resident Form
+                      </p>
+                      <h4 className="text-lg font-bold text-[#141413]">
+                        {selectedStudentBooking.student_name}
+                      </h4>
+                      <p className="text-xs text-slate-600">
+                        {selectedStudentBooking.institution || "Institution N/A"} &middot;{" "}
+                        <span className="capitalize">
+                          {selectedStudentBooking.student_gender || "N/A"}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-left text-xs sm:text-right">
+                    <p className="font-mono font-semibold text-[#141413]">
+                      Room {selectedStudentBooking.room_no} &middot;{" "}
+                      {selectedStudentBooking.seat_label}
+                    </p>
+                    <p className="text-slate-600">
+                      Move-in:{" "}
+                      {String(selectedStudentBooking.move_in_date).slice(0, 10)}
+                    </p>
+                    <p className="font-mono text-slate-500">
+                      Tran ID: {selectedStudentBooking.tran_id || "Pending"}
                     </p>
                   </div>
-                ) : null}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  <div>
+                    <p className="text-slate-500">Student Mobile</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.student_mobile || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Student Email</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.student_email}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Father&apos;s Name</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.father_name || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Mother&apos;s Name</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.mother_name || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Guardian Mobile</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.guardian_mobile || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Amount Paid / Due</p>
+                    <p className="font-semibold text-[#141413] tabular-nums">
+                      &#2547;
+                      {Number(
+                        selectedStudentBooking.booking_amount
+                      ).toLocaleString()}{" "}
+                      ({selectedStudentBooking.payment_status})
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="text-slate-500">Present Address</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.present_address || "N/A"}
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="text-slate-500">Permanent Address</p>
+                    <p className="font-semibold text-[#141413]">
+                      {selectedStudentBooking.permanent_address || "N/A"}
+                    </p>
+                  </div>
+                  {selectedStudentBooking.student_note ? (
+                    <div className="sm:col-span-2">
+                      <p className="text-slate-500">Student Note</p>
+                      <p className="rounded bg-[#f6f6f4] p-2 text-[#141413]">
+                        {selectedStudentBooking.student_note}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="no-print mt-6 flex justify-end gap-2 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white ${theme.solidBg} ${theme.solidHoverBg}`}
+                >
+                  <Printer className="h-4 w-4" />
+                  Download / Print Form (PDF)
+                </button>
               </div>
             </div>
           </div>

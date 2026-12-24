@@ -6,14 +6,16 @@ import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "./NotificationBell";
+import { getRoleTheme } from "@/lib/roleTheme";
 
 export function Header() {
-  const { user, logout } = useAuth();
+  const { user, studentProfile, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
   const dashboardHref = user ? `/dashboard/${user.role}` : "/login";
+  const theme = getRoleTheme(user, studentProfile);
 
   const handleLogout = async () => {
     await logout();
@@ -49,7 +51,7 @@ export function Header() {
                 href={dashboardHref}
                 className={`text-sm font-medium ${
                   pathname.startsWith("/dashboard")
-                    ? "text-[#141413]"
+                    ? theme.accentText
                     : "text-slate-600 hover:text-[#141413]"
                 }`}
               >
@@ -58,9 +60,18 @@ export function Header() {
               <NotificationBell />
               <Link
                 href={dashboardHref}
-                className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#141413] hover:bg-slate-50"
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${theme.accentBorder} ${theme.softBg} ${theme.accentText}`}
               >
-                {user.fullName.split(" ")[0]} &middot; {user.role}
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName}
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                ) : null}
+                <span>
+                  {user.fullName.split(" ")[0]} &middot; {user.role}
+                </span>
               </Link>
               <button
                 type="button"

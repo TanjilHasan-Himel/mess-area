@@ -6,6 +6,7 @@ export interface User {
   email: string;
   mobile: string | null;
   role: Role;
+  authProvider?: "local" | "google";
   isBlocked: boolean;
   onboardingCompleted: boolean;
   avatarUrl: string | null;
@@ -102,6 +103,7 @@ export interface Booking {
   student_name?: string;
   student_email?: string;
   student_mobile?: string;
+  student_avatar_url?: string | null;
   institution?: string;
   student_city?: string;
   student_area?: string;

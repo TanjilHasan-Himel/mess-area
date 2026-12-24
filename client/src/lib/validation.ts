@@ -17,6 +17,13 @@ export const loginSchema = z.object({
 });
 
 export const studentOnboardingSchema = z.object({
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v.startsWith("https://") || v.startsWith("/images/"),
+      "Please upload your profile photo"
+    ),
   institution: z.string().trim().min(2, "Institution is required"),
   city: z.string().trim().min(2, "City is required"),
   area: z.string().trim().min(2, "Area is required"),

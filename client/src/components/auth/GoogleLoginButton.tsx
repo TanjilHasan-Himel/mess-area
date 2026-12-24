@@ -6,7 +6,9 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Role, User } from "@/types";
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_ID =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+  "269512807850-h2iiqia56ql25dpm1c3nmlqreogvolqj.apps.googleusercontent.com";
 
 function InnerGoogleButton({
   role,
@@ -61,14 +63,6 @@ export function GoogleLoginButton({
   role?: Exclude<Role, "admin">;
   onSuccess: (user: User) => void;
 }) {
-  if (!GOOGLE_CLIENT_ID) {
-    return (
-      <div className="rounded-md border border-slate-200 bg-[#f6f6f4] px-3 py-2 text-center text-xs text-slate-500">
-        Google Sign-In activates once <code>NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> is set.
-      </div>
-    );
-  }
-
   return (
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <InnerGoogleButton role={role} onSuccess={onSuccess} />

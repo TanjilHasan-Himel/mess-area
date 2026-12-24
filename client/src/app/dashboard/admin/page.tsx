@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Hostel } from "@/types";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { useAuth } from "@/context/AuthContext";
+import { getRoleTheme } from "@/lib/roleTheme";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -30,6 +32,8 @@ interface AdminPaymentRow {
 }
 
 export default function AdminDashboardPage() {
+  const { user } = useAuth();
+  const theme = getRoleTheme(user, null, undefined, "admin");
   const [summary, setSummary] = useState<Record<string, number | string>>({});
   const [chart, setChart] = useState<{ status: string; count: number }[]>([]);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
@@ -112,10 +116,13 @@ export default function AdminDashboardPage() {
   return (
     <RoleGuard allowedRoles={["admin"]}>
       <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold text-neutral-950">Admin Control</h1>
-          <p className="text-sm text-neutral-600">
-            Verify hostels, manage user roles &amp; blocks, and monitor all
+        <div className={`rounded-xl p-6 text-white ${theme.gradientBg}`}>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
+            Platform Administration
+          </p>
+          <h1 className="mt-1 text-2xl font-bold">Admin Control</h1>
+          <p className="mt-0.5 text-xs text-white/85">
+            Verify hostels, manage user roles &amp; blocks, and audit all
             SSLCommerz payments.
           </p>
         </div>
