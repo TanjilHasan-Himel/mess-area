@@ -172,6 +172,56 @@ export const googleLogin = async (req, res, next) => {
   }
 };
 
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const { rows } = await pool.query(
+      `SELECT id, password_hash FROM users WHERE id = $1`,
+      [req.user.id]
+    );
+    const account = rows[0];
+    if (!account) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (account.password_hash) {
+      if (!currentPassword) {
+        return res
+          .status(400)
+          .json({ message: "Current password is required" });
+      }
+      const matches = await bcrypt.compare(
+        currentPassword,
+        account.password_hash
+      );
+      if (!matches) {
+        return res
+          .status(401)
+          .json({ message: "Current password is incorrect" });
+      }
+      const sameAsOld = await bcrypt.compare(
+        newPassword,
+        account.password_hash
+      );
+      if (sameAsOld) {
+        return res
+          .status(400)
+          .json({ message: "New password must be different from current" });
+      }
+    }
+
+    const newHash = await bcrypt.hash(newPassword, 10);
+    await pool.query(
+      `UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1`,
+      [account.id, newHash]
+    );
+
+    return res.json({ message: "Password updated successfully" });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const logout = async (req, res) => {
   res.clearCookie("access_token", {
     httpOnly: true,
