@@ -33,6 +33,14 @@ app.use(express.json({ limit: "1mb" }));
 // Required for SSLCommerz form-encoded POST callbacks
 app.use(express.urlencoded({ extended: true }));
 
+app.get("/", (req, res) => {
+  res.json({
+    ok: true,
+    service: "messArea-api",
+    health: "/api/health",
+  });
+});
+
 app.get("/api/health", async (req, res, next) => {
   try {
     await pool.query("SELECT 1");
