@@ -30,7 +30,7 @@ export default function HomePage() {
 
   useEffect(() => {
     setLoading(true);
-    const qs = new URLSearchParams({ limit: "16" });
+    const qs = new URLSearchParams({ limit: "24" });
     if (activeRoomType) qs.set("roomType", activeRoomType);
 
     apiFetch<{ seats: Seat[] }>(`/seats?${qs.toString()}`)

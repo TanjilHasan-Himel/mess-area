@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Pencil, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Booking, NotificationItem, Seat, StudentPaymentRecord } from "@/types";
@@ -10,6 +11,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatCard } from "@/components/seats/SeatCard";
 import { ReceiptModal } from "@/components/bookings/ReceiptModal";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -17,8 +19,24 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 type HistoryTab = "notifications" | "payments" | "past" | "favorites";
 
 export default function StudentDashboardPage() {
-  const { user, studentProfile } = useAuth();
+  const { user, studentProfile, refreshUser } = useAuth();
   const theme = getRoleTheme(user, studentProfile);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    fullName: "",
+    mobile: "",
+    avatarUrl: "",
+    institution: "",
+    city: "",
+    area: "",
+    presentAddress: "",
+    permanentAddress: "",
+    fatherName: "",
+    motherName: "",
+    guardianMobile: "",
+    gender: "male" as "male" | "female" | "other",
+  });
   const [summary, setSummary] = useState<Record<string, number | string>>({});
   const [chart, setChart] = useState<{ status: string; count: number }[]>([]);
   const [nearby, setNearby] = useState<Seat[]>([]);
@@ -203,9 +221,35 @@ export default function StudentDashboardPage() {
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
-            {studentProfile?.gender || "Student"} Portal
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
+              {studentProfile?.gender || "Student"} Portal
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setProfileForm({
+                  fullName: user?.fullName || "",
+                  mobile: user?.mobile || "",
+                  avatarUrl: user?.avatarUrl || "",
+                  institution: studentProfile?.institution || "",
+                  city: studentProfile?.city || "",
+                  area: studentProfile?.area || "",
+                  presentAddress: studentProfile?.present_address || "",
+                  permanentAddress: studentProfile?.permanent_address || "",
+                  fatherName: studentProfile?.father_name || "",
+                  motherName: studentProfile?.mother_name || "",
+                  guardianMobile: studentProfile?.guardian_mobile || "",
+                  gender: studentProfile?.gender || "male",
+                });
+                setShowEditProfile(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141413] hover:bg-slate-100"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Edit Profile
+            </button>
+          </div>
         </div>
 
         {error ? <ErrorBanner message={error} onRetry={loadData} /> : null}
@@ -617,6 +661,256 @@ export default function StudentDashboardPage() {
             studentName={user?.fullName || "Student"}
             onClose={() => setSelectedReceipt(null)}
           />
+        ) : null}
+
+        {showEditProfile ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+            <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#141413]">
+                  Edit Student Profile
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowEditProfile(false)}
+                  className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSavingProfile(true);
+                  setError("");
+                  try {
+                    await apiFetch("/student/profile", {
+                      method: "PATCH",
+                      body: JSON.stringify(profileForm),
+                    });
+                    await refreshUser();
+                    await loadData();
+                    setShowEditProfile(false);
+                  } catch (err) {
+                    setError(
+                      err instanceof Error ? err.message : "Failed to update profile"
+                    );
+                  } finally {
+                    setSavingProfile(false);
+                  }
+                }}
+                className="mt-4 space-y-4"
+              >
+                <ImageUploadField
+                  label="Profile Photo"
+                  value={profileForm.avatarUrl}
+                  onChange={(url) =>
+                    setProfileForm({ ...profileForm, avatarUrl: url })
+                  }
+                  allowUrlPaste={false}
+                  isAvatar
+                />
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.fullName}
+                      onChange={(e) =>
+                        setProfileForm({ ...profileForm, fullName: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Mobile *
+                    </label>
+                    <input
+                      type="tel"
+                      value={profileForm.mobile}
+                      onChange={(e) =>
+                        setProfileForm({ ...profileForm, mobile: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Institution *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.institution}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          institution: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Gender *
+                    </label>
+                    <select
+                      value={profileForm.gender}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          gender: e.target.value as "male" | "female" | "other",
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      <option value="male">Male (Purple theme)</option>
+                      <option value="female">Female (Light Maroon theme)</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Preferred City *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.city}
+                      onChange={(e) =>
+                        setProfileForm({ ...profileForm, city: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Preferred Area *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.area}
+                      onChange={(e) =>
+                        setProfileForm({ ...profileForm, area: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Present Address *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.presentAddress}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          presentAddress: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Permanent Address *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.permanentAddress}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          permanentAddress: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Father&apos;s Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.fatherName}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          fatherName: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Mother&apos;s Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={profileForm.motherName}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          motherName: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Guardian Mobile *
+                    </label>
+                    <input
+                      type="tel"
+                      value={profileForm.guardianMobile}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          guardianMobile: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditProfile(false)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className={`rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 ${theme.solidBg} ${theme.solidHoverBg}`}
+                  >
+                    {savingProfile ? "Saving..." : "Save Profile"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         ) : null}
       </div>
     </RoleGuard>

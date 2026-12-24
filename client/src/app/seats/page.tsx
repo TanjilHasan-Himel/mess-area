@@ -69,7 +69,7 @@ function SeatsContent() {
       if (filters.availableOnly) qs.set("availableOnly", "true");
       qs.set("sort", filters.sort);
       qs.set("page", String(page));
-      qs.set("limit", "12");
+      qs.set("limit", "24");
 
       const data = await apiFetch<{
         seats: Seat[];

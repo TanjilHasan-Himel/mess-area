@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, Printer, X } from "lucide-react";
+import { Download, Pencil, Printer, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { getRoleTheme } from "@/lib/roleTheme";
@@ -9,15 +9,32 @@ import { Booking, Hostel, Seat } from "@/types";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatForm } from "@/components/seats/SeatForm";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { formatRoomType } from "@/lib/imageUrl";
 
 export default function ManagerDashboardPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const theme = getRoleTheme(user, null, undefined, "manager");
   const [hostel, setHostel] = useState<Hostel | null>(null);
+  const [showEditHostel, setShowEditHostel] = useState(false);
+  const [savingHostel, setSavingHostel] = useState(false);
+  const [hostelForm, setHostelForm] = useState({
+    name: "",
+    description: "",
+    imageUrl: "",
+    city: "",
+    area: "",
+    address: "",
+    contactMobile: "",
+    contactEmail: "",
+    genderType: "male" as "male" | "female" | "coed",
+    totalRooms: "1",
+    messSize: "1",
+    facilitiesText: "",
+  });
   const [seats, setSeats] = useState<Seat[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [summary, setSummary] = useState<Record<string, number | string>>({});
@@ -158,9 +175,35 @@ export default function ManagerDashboardPage() {
             </p>
           </div>
           {hostel ? (
-            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
-              Status: {hostel.verification_status}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
+                Status: {hostel.verification_status}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setHostelForm({
+                    name: hostel.name,
+                    description: hostel.description || "",
+                    imageUrl: hostel.image_url,
+                    city: hostel.city,
+                    area: hostel.area,
+                    address: hostel.address,
+                    contactMobile: hostel.contact_mobile,
+                    contactEmail: hostel.contact_email,
+                    genderType: hostel.gender_type,
+                    totalRooms: String(hostel.total_rooms),
+                    messSize: String(hostel.mess_size),
+                    facilitiesText: (hostel.facilities || []).join(", "),
+                  });
+                  setShowEditHostel(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141413] hover:bg-slate-100"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Hostel
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -553,6 +596,277 @@ export default function ManagerDashboardPage() {
                   Download / Print Form (PDF)
                 </button>
               </div>
+            </div>
+          </div>
+        ) : null}
+
+        {showEditHostel ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+            <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#141413]">
+                  Edit Hostel Profile
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowEditHostel(false)}
+                  className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSavingHostel(true);
+                  setError("");
+                  try {
+                    const facilities = hostelForm.facilitiesText
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    await apiFetch("/hostels/mine", {
+                      method: "PATCH",
+                      body: JSON.stringify({
+                        name: hostelForm.name,
+                        description: hostelForm.description,
+                        imageUrl: hostelForm.imageUrl,
+                        city: hostelForm.city,
+                        area: hostelForm.area,
+                        address: hostelForm.address,
+                        contactMobile: hostelForm.contactMobile,
+                        contactEmail: hostelForm.contactEmail,
+                        genderType: hostelForm.genderType,
+                        totalRooms: Number(hostelForm.totalRooms),
+                        messSize: Number(hostelForm.messSize),
+                        facilities,
+                      }),
+                    });
+                    await refreshUser();
+                    await loadData();
+                    setShowEditHostel(false);
+                  } catch (err) {
+                    setError(
+                      err instanceof Error ? err.message : "Failed to update hostel"
+                    );
+                  } finally {
+                    setSavingHostel(false);
+                  }
+                }}
+                className="mt-4 space-y-4"
+              >
+                <ImageUploadField
+                  label="Hostel Cover Photo"
+                  value={hostelForm.imageUrl}
+                  onChange={(url) =>
+                    setHostelForm({ ...hostelForm, imageUrl: url })
+                  }
+                  allowUrlPaste={false}
+                />
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Hostel Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={hostelForm.name}
+                      onChange={(e) =>
+                        setHostelForm({ ...hostelForm, name: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Resident Type *
+                    </label>
+                    <select
+                      value={hostelForm.genderType}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          genderType: e.target.value as
+                            | "male"
+                            | "female"
+                            | "coed",
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="coed">Co-ed</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      City *
+                    </label>
+                    <input
+                      type="text"
+                      value={hostelForm.city}
+                      onChange={(e) =>
+                        setHostelForm({ ...hostelForm, city: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Area *
+                    </label>
+                    <input
+                      type="text"
+                      value={hostelForm.area}
+                      onChange={(e) =>
+                        setHostelForm({ ...hostelForm, area: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Address *
+                    </label>
+                    <input
+                      type="text"
+                      value={hostelForm.address}
+                      onChange={(e) =>
+                        setHostelForm({ ...hostelForm, address: e.target.value })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Contact Mobile *
+                    </label>
+                    <input
+                      type="tel"
+                      value={hostelForm.contactMobile}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          contactMobile: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Contact Email *
+                    </label>
+                    <input
+                      type="email"
+                      value={hostelForm.contactEmail}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          contactEmail: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Total Rooms *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={hostelForm.totalRooms}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          totalRooms: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Mess Capacity *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={hostelForm.messSize}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          messSize: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Facilities (comma separated) *
+                    </label>
+                    <input
+                      type="text"
+                      value={hostelForm.facilitiesText}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          facilitiesText: e.target.value,
+                        })
+                      }
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Description *
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={hostelForm.description}
+                      onChange={(e) =>
+                        setHostelForm({
+                          ...hostelForm,
+                          description: e.target.value,
+                        })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditHostel(false)}
+                    className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingHostel}
+                    className={`rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 ${theme.solidBg} ${theme.solidHoverBg}`}
+                  >
+                    {savingHostel ? "Saving..." : "Save Hostel"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         ) : null}
