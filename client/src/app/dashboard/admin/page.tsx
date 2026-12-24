@@ -7,7 +7,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { useAuth } from "@/context/AuthContext";
 import { getRoleTheme } from "@/lib/roleTheme";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { DashboardSkeleton } from "@/components/ui/LoadingState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 
 interface AdminUserRow {
@@ -32,7 +32,7 @@ interface AdminPaymentRow {
 }
 
 export default function AdminDashboardPage() {
-  const { user } = useAuth();
+  const { user, refreshUnreadCount } = useAuth();
   const theme = getRoleTheme(user, null, undefined, "admin");
   const [summary, setSummary] = useState<Record<string, number | string>>({});
   const [chart, setChart] = useState<{ status: string; count: number }[]>([]);
@@ -107,7 +107,7 @@ export default function AdminDashboardPage() {
         method: "PATCH",
         body: JSON.stringify({ verificationStatus }),
       });
-      await loadData();
+      await Promise.all([loadData(), refreshUnreadCount()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Hostel update failed");
     }
@@ -130,7 +130,7 @@ export default function AdminDashboardPage() {
         {error ? <ErrorBanner message={error} onRetry={loadData} /> : null}
 
         {loading ? (
-          <LoadingState label="Loading platform overview..." />
+          <DashboardSkeleton />
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

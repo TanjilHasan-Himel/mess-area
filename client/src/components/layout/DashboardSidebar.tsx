@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getRoleTheme } from "@/lib/roleTheme";
 
 export function DashboardSidebar() {
-  const { user, studentProfile } = useAuth();
+  const { user, studentProfile, unreadCount } = useAuth();
   const pathname = usePathname();
   const [avatarFailed, setAvatarFailed] = useState(false);
 
@@ -79,7 +79,18 @@ export function DashboardSidebar() {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === "/dashboard/notifications" && unreadCount > 0 ? (
+                  <span
+                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
+                      active
+                        ? "bg-white text-[#141413]"
+                        : "bg-teal-700 text-white"
+                    }`}
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                ) : null}
               </Link>
             );
           })}

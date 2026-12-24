@@ -20,7 +20,7 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 type HistoryTab = "notifications" | "payments" | "past" | "favorites";
 
 export default function StudentDashboardPage() {
-  const { user, studentProfile, refreshUser } = useAuth();
+  const { user, studentProfile, refreshUser, setUnreadCount } = useAuth();
   const theme = getRoleTheme(user, studentProfile);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -89,6 +89,9 @@ export default function StudentDashboardPage() {
       setLocation(nearbyRes.location);
       setBookings(bookingsRes.bookings || []);
       setHistoryNotifications(historyRes.notifications || []);
+      setUnreadCount(
+        (historyRes.notifications || []).filter((n) => !n.is_read).length
+      );
       setHistoryPayments(historyRes.payments || []);
       setPastHostels(historyRes.pastHostels || []);
       setFavorites(favRes.favorites || []);
@@ -98,7 +101,7 @@ export default function StudentDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setUnreadCount]);
 
   useEffect(() => {
     loadData();

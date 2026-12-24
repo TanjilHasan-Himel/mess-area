@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
 import { pool } from "../config/db.js";
 import { getCookieOptions, signToken } from "../utils/jwt.js";
@@ -181,33 +182,89 @@ export const logout = async (req, res) => {
   return res.json({ message: "Logged out successfully" });
 };
 
+// Single DB round-trip: verifies token, checks live is_blocked, loads role profile + unread count
 export const getMe = async (req, res, next) => {
   try {
-    const user = req.user;
-    let studentProfile = null;
-    let hostel = null;
+    const cookieToken = req.cookies?.access_token;
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : null;
 
-    if (user.role === "student") {
-      const { rows } = await pool.query(
-        `SELECT institution, city, area, present_address, permanent_address,
-                father_name, mother_name, guardian_mobile, gender
-         FROM student_profiles WHERE user_id = $1`,
-        [user.id]
-      );
-      studentProfile = rows[0] || null;
-    } else if (user.role === "manager") {
-      const { rows } = await pool.query(
-        `SELECT id, name, city, area, verification_status, is_active, image_url
-         FROM hostels WHERE manager_id = $1`,
-        [user.id]
-      );
-      hostel = rows[0] || null;
+    const token = cookieToken || bearerToken;
+    if (!token) {
+      return res.status(401).json({ message: "Unauthorized: Login required" });
     }
 
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ message: "Unauthorized: Invalid or expired token" });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT u.id, u.full_name, u.email, u.mobile, u.role, u.auth_provider,
+              u.is_blocked, u.onboarding_completed, u.avatar_url,
+              sp.institution, sp.city AS sp_city, sp.area AS sp_area,
+              sp.present_address, sp.permanent_address,
+              sp.father_name, sp.mother_name, sp.guardian_mobile, sp.gender,
+              h.id AS hostel_id, h.name AS hostel_name, h.city AS h_city,
+              h.area AS h_area, h.verification_status, h.is_active AS hostel_active,
+              h.image_url AS hostel_image_url,
+              (
+                SELECT COUNT(*)::int
+                FROM notifications n
+                WHERE n.recipient_id = u.id AND n.is_read = FALSE
+              ) AS unread_count
+       FROM users u
+       LEFT JOIN student_profiles sp ON sp.user_id = u.id AND u.role = 'student'
+       LEFT JOIN hostels h ON h.manager_id = u.id AND u.role = 'manager'
+       WHERE u.id = $1`,
+      [decoded.userId]
+    );
+
+    const row = rows[0];
+    if (!row) {
+      return res.status(401).json({ message: "Unauthorized: User not found" });
+    }
+    if (row.is_blocked) {
+      return res.status(403).json({ message: "Forbidden: Your account is blocked" });
+    }
+
+    const studentProfile =
+      row.role === "student" && row.institution
+        ? {
+            institution: row.institution,
+            city: row.sp_city,
+            area: row.sp_area,
+            present_address: row.present_address,
+            permanent_address: row.permanent_address,
+            father_name: row.father_name,
+            mother_name: row.mother_name,
+            guardian_mobile: row.guardian_mobile,
+            gender: row.gender,
+          }
+        : null;
+
+    const hostel =
+      row.role === "manager" && row.hostel_id
+        ? {
+            id: row.hostel_id,
+            name: row.hostel_name,
+            city: row.h_city,
+            area: row.h_area,
+            verification_status: row.verification_status,
+            is_active: row.hostel_active,
+            image_url: row.hostel_image_url,
+          }
+        : null;
+
     return res.json({
-      user: sanitizeUser(user),
+      user: sanitizeUser(row),
       studentProfile,
       hostel,
+      unreadCount: row.unread_count || 0,
     });
   } catch (err) {
     next(err);

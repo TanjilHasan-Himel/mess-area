@@ -17,6 +17,20 @@ export const getMyNotifications = async (req, res, next) => {
   }
 };
 
+export const getUnreadCount = async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT COUNT(*)::int AS unread_count
+       FROM notifications
+       WHERE recipient_id = $1 AND is_read = FALSE`,
+      [req.user.id]
+    );
+    return res.json({ unreadCount: rows[0]?.unread_count || 0 });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const markNotificationRead = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -30,7 +44,16 @@ export const markNotificationRead = async (req, res, next) => {
     if (!rows[0]) {
       return res.status(404).json({ message: "Notification not found" });
     }
-    return res.json({ notification: rows[0] });
+    const countRes = await pool.query(
+      `SELECT COUNT(*)::int AS unread_count
+       FROM notifications
+       WHERE recipient_id = $1 AND is_read = FALSE`,
+      [req.user.id]
+    );
+    return res.json({
+      notification: rows[0],
+      unreadCount: countRes.rows[0]?.unread_count || 0,
+    });
   } catch (err) {
     next(err);
   }
@@ -42,7 +65,10 @@ export const markAllNotificationsRead = async (req, res, next) => {
       `UPDATE notifications SET is_read = TRUE WHERE recipient_id = $1 AND is_read = FALSE`,
       [req.user.id]
     );
-    return res.json({ message: "All notifications marked as read" });
+    return res.json({
+      message: "All notifications marked as read",
+      unreadCount: 0,
+    });
   } catch (err) {
     next(err);
   }

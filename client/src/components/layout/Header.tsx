@@ -9,11 +9,13 @@ import { NotificationBell } from "./NotificationBell";
 import { getRoleTheme } from "@/lib/roleTheme";
 
 export function Header() {
-  const { user, studentProfile, logout } = useAuth();
+  const { user, studentProfile, hasSession, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const showAuthSkeleton = loading && hasSession && !user;
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -50,7 +52,14 @@ export function Header() {
           >
             Explore Seats
           </Link>
-          {user ? (
+          {showAuthSkeleton ? (
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <div className="h-4 w-16 animate-pulse rounded bg-slate-200" />
+              <div className="h-8 w-8 animate-pulse rounded-lg bg-slate-200" />
+              <div className="h-7 w-24 animate-pulse rounded-full bg-slate-200" />
+              <div className="h-4 w-12 animate-pulse rounded bg-slate-100" />
+            </div>
+          ) : user ? (
             <>
               <Link
                 href={dashboardHref}
@@ -116,7 +125,14 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
-          {user ? <NotificationBell /> : null}
+          {showAuthSkeleton ? (
+            <div
+              className="h-8 w-8 animate-pulse rounded-lg bg-slate-200"
+              aria-hidden="true"
+            />
+          ) : user ? (
+            <NotificationBell />
+          ) : null}
           <button
             type="button"
             aria-label="Menu"
@@ -138,7 +154,12 @@ export function Header() {
             >
               Explore Seats
             </Link>
-            {user ? (
+            {showAuthSkeleton ? (
+              <div
+                className="h-8 w-32 animate-pulse rounded-lg bg-slate-100"
+                aria-hidden="true"
+              />
+            ) : user ? (
               <>
                 <Link
                   href={dashboardHref}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import {
   JetBrains_Mono,
   Plus_Jakarta_Sans,
@@ -34,18 +35,21 @@ export const metadata: Metadata = {
     "Find verified student mess and hostel seats by city and area, book without double-booking, and pay securely in BDT.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const initialHasSession = cookieStore.has("access_token");
+
   return (
     <html
       lang="en"
       className={`${jakarta.variable} ${tiroBangla.variable} ${mono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-white font-sans text-[#141413] antialiased">
-        <AuthProvider>
+        <AuthProvider initialHasSession={initialHasSession}>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

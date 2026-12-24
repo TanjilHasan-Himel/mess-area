@@ -140,6 +140,21 @@ test("student favorites toggle and unified history endpoint work", async () => {
   assert.ok(Array.isArray(historyRes.body.notifications));
   assert.ok(Array.isArray(historyRes.body.payments));
   assert.ok(Array.isArray(historyRes.body.pastHostels));
+
+  // Verify single-query /auth/me includes unreadCount & role profile
+  const meRes = await request("/api/auth/me", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(meRes.status, 200);
+  assert.equal(meRes.body.user.role, "student");
+  assert.equal(typeof meRes.body.unreadCount, "number");
+
+  // Verify lightweight unread-count endpoint
+  const unreadRes = await request("/api/notifications/unread-count", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(unreadRes.status, 200);
+  assert.equal(unreadRes.body.unreadCount, meRes.body.unreadCount);
 });
 
 test("manager monthly csv report exports cleanly", async () => {

@@ -1,13 +1,5 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { redirect } from "next/navigation";
 
 export default function StudentOnboardingRedirect() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/onboarding");
-  }, [router]);
-  return <LoadingState label="Opening onboarding..." />;
+  redirect("/onboarding?role=student");
 }

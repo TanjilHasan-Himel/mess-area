@@ -1,6 +1,5 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { verifyJWT } from "../middlewares/verifyJWT.js";
 import { validate } from "../middlewares/validate.js";
 import {
   googleAuthSchema,
@@ -29,6 +28,6 @@ router.post("/register", authLimiter, validate(registerSchema), register);
 router.post("/login", authLimiter, validate(loginSchema), login);
 router.post("/google", authLimiter, validate(googleAuthSchema), googleLogin);
 router.post("/logout", logout);
-router.get("/me", verifyJWT, getMe);
+router.get("/me", getMe);
 
 export default router;

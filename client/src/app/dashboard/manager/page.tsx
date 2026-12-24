@@ -17,7 +17,7 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { formatRoomType } from "@/lib/imageUrl";
 
 export default function ManagerDashboardPage() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, refreshUnreadCount } = useAuth();
   const theme = getRoleTheme(user, null, undefined, "manager");
   const [hostel, setHostel] = useState<Hostel | null>(null);
   const [showEditHostel, setShowEditHostel] = useState(false);
@@ -127,7 +127,7 @@ export default function ManagerDashboardPage() {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
-      await loadData();
+      await Promise.all([loadData(), refreshUnreadCount()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Status update failed");
     }
