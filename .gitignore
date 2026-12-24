@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+*/node_modules/
+
+# build outputs
+.next/
+*/.next/
+out/
+dist/
+build/
+
+# environment files (never commit real secrets)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# logs and os files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
