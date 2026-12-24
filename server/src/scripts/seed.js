@@ -81,6 +81,7 @@ const seed = async () => {
          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, 'verified', TRUE)
          ON CONFLICT (manager_id) DO UPDATE SET
            name = EXCLUDED.name,
+           image_url = EXCLUDED.image_url,
            verification_status = 'verified',
            is_active = TRUE
          RETURNING id, manager_id`,
@@ -108,7 +109,7 @@ const seed = async () => {
       name: "GreenView Scholar Mess",
       description:
         "Quiet study-friendly student residence near Dhanmondi 27 with 24/7 security, high-speed fiber Wi-Fi, and 3 home-style meals.",
-      imageUrl: "/images/sample-room.jpg",
+      imageUrl: "/images/room-single.jpg",
       city: "Dhaka",
       area: "Dhanmondi",
       address: "House 24, Road 10/A, Dhanmondi, Dhaka",
@@ -125,7 +126,7 @@ const seed = async () => {
       name: "LakeSide Ladies Hostel",
       description:
         "Safe and clean female hostel in Mirpur 10 close to metro rail, featuring filtered drinking water, generator backup, and attached balconies.",
-      imageUrl: "/images/sample-room.jpg",
+      imageUrl: "/images/room-ladies.jpg",
       city: "Dhaka",
       area: "Mirpur",
       address: "Plot 14, Block C, Mirpur 10, Dhaka",
@@ -138,13 +139,13 @@ const seed = async () => {
     });
 
     const seatsData = [
-      [hostel1.id, manager1.id, "201", "Window Desk A", "shared_2", 5200, 2000, ["Study Desk", "Wardrobe", "Window"]],
-      [hostel1.id, manager1.id, "201", "Corner Bed B", "shared_2", 5000, 2000, ["Locker", "Reading Lamp"]],
-      [hostel1.id, manager1.id, "302", "Single Studio", "single", 8500, 3000, ["Attached Bath", "Study Desk", "AC Ready"]],
-      [hostel1.id, manager1.id, "104", "Economy Seat C", "shared_4", 3600, 1500, ["Fan", "Shared Locker"]],
-      [hostel2.id, manager2.id, "401", "Balcony Bed A", "shared_2", 5600, 2500, ["Balcony", "Wardrobe", "Study Table"]],
-      [hostel2.id, manager2.id, "402", "Quiet Single", "single", 8800, 3000, ["Attached Bath", "Study Table", "Geyser"]],
-      [hostel2.id, manager2.id, "205", "Triple Share B", "shared_3", 4300, 1500, ["Wardrobe", "Filtered Water"]],
+      [hostel1.id, manager1.id, "201", "Window Desk A", "shared_2", 5200, 2000, "/images/room-shared2.jpg", ["Study Desk", "Wardrobe", "Window"]],
+      [hostel1.id, manager1.id, "201", "Corner Bed B", "shared_2", 5000, 2000, "/images/sample-room.jpg", ["Locker", "Reading Lamp"]],
+      [hostel1.id, manager1.id, "302", "Single Studio", "single", 8500, 3000, "/images/room-single.jpg", ["Attached Bath", "Study Desk", "AC Ready"]],
+      [hostel1.id, manager1.id, "104", "Economy Seat C", "shared_4", 3600, 1500, "/images/room-dorm.jpg", ["Fan", "Shared Locker"]],
+      [hostel2.id, manager2.id, "401", "Balcony Bed A", "shared_2", 5600, 2500, "/images/room-ladies.jpg", ["Balcony", "Wardrobe", "Study Table"]],
+      [hostel2.id, manager2.id, "402", "Quiet Single", "single", 8800, 3000, "/images/room-single.jpg", ["Attached Bath", "Study Table", "Geyser"]],
+      [hostel2.id, manager2.id, "205", "Triple Share B", "shared_3", 4300, 1500, "/images/room-shared2.jpg", ["Wardrobe", "Filtered Water"]],
     ];
 
     for (const s of seatsData) {
@@ -152,9 +153,10 @@ const seed = async () => {
         `INSERT INTO seats (
            hostel_id, manager_id, room_no, seat_label, room_type,
            monthly_rent, advance_deposit, image_url, amenities
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, '/images/sample-room.jpg', $8::jsonb)
-         ON CONFLICT (hostel_id, room_no, seat_label) DO NOTHING`,
-        [s[0], s[1], s[2], s[3], s[4], s[5], s[6], JSON.stringify(s[7])]
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+         ON CONFLICT (hostel_id, room_no, seat_label) DO UPDATE SET
+           image_url = EXCLUDED.image_url`,
+        [s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], JSON.stringify(s[8])]
       );
     }
 

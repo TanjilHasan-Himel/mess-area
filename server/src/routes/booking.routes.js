@@ -10,6 +10,7 @@ import {
   cancelMyBooking,
   createBooking,
   deleteMyBooking,
+  exportManagerMonthlyReport,
   getManagerBookings,
   getMyBookings,
   updateBookingStatus,
@@ -20,6 +21,7 @@ const router = Router();
 router.post("/", verifyJWT, verifyStudent, validate(createBookingSchema), createBooking);
 router.get("/mine", verifyJWT, verifyStudent, getMyBookings);
 router.get("/manager", verifyJWT, verifyManager, getManagerBookings);
+router.get("/manager/report", verifyJWT, verifyManager, exportManagerMonthlyReport);
 
 router.patch(
   "/:id/status",

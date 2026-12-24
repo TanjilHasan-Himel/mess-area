@@ -88,6 +88,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   seat_id UUID NOT NULL REFERENCES seats(id) ON DELETE RESTRICT,
   manager_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   move_in_date DATE NOT NULL,
+  move_out_date DATE,
+  completed_at TIMESTAMPTZ,
   monthly_rent_snapshot NUMERIC(10, 2) NOT NULL CHECK (monthly_rent_snapshot > 0),
   booking_amount NUMERIC(10, 2) NOT NULL CHECK (booking_amount > 0),
   status VARCHAR(20) NOT NULL DEFAULT 'pending'
@@ -102,6 +104,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS move_out_date DATE;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+
 CREATE UNIQUE INDEX IF NOT EXISTS uq_active_seat_booking
   ON bookings (seat_id)
   WHERE status IN ('paid', 'approved');
@@ -110,7 +115,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_student_idempotency
   ON bookings (student_id, idempotency_key)
   WHERE idempotency_key IS NOT NULL;
 
--- 6. PAYMENTS (Server-verified + idempotent)
+-- 6. PAYMENTS (Server-verified & idempotent)
 CREATE TABLE IF NOT EXISTS payments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE RESTRICT,
@@ -140,7 +145,15 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 8. PERFORMANCE INDEXES
+-- 8. STUDENT FAVORITES
+CREATE TABLE IF NOT EXISTS favorites (
+  student_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  seat_id UUID NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (student_id, seat_id)
+);
+
+-- 9. PERFORMANCE INDEXES
 CREATE INDEX IF NOT EXISTS idx_hostels_city_area_verified
   ON hostels (LOWER(city), LOWER(area))
   WHERE verification_status = 'verified' AND is_active = TRUE;

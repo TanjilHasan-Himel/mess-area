@@ -20,7 +20,13 @@ const request = async (path, options = {}) => {
       ...(options.headers || {}),
     },
   });
-  const body = await res.json().catch(() => ({}));
+  const text = await res.text();
+  let body = {};
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = { raw: text };
+  }
   return { status: res.status, body };
 };
 
@@ -72,6 +78,61 @@ test("blocks student token from admin endpoint and verifies public seat listing"
   assert.ok(seatsRes.body.seats.length > 0);
 });
 
+test("student favorites toggle and unified history endpoint work", async () => {
+  const [loginRes, seatsRes] = await Promise.all([
+    request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        identifier: "student@messarea.com",
+        password: "Password123!",
+      }),
+    }),
+    request("/api/seats?availableOnly=true&limit=3"),
+  ]);
+
+  const token = loginRes.body.token;
+  const seatId = seatsRes.body.seats[0].id;
+
+  const toggleOn = await request(`/api/favorites/${seatId}/toggle`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(toggleOn.status, 201);
+  assert.equal(toggleOn.body.favorited, true);
+
+  const toggleOff = await request(`/api/favorites/${seatId}/toggle`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(toggleOff.status, 200);
+  assert.equal(toggleOff.body.favorited, false);
+
+  const historyRes = await request("/api/student/history", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(historyRes.status, 200);
+  assert.ok(Array.isArray(historyRes.body.notifications));
+  assert.ok(Array.isArray(historyRes.body.payments));
+  assert.ok(Array.isArray(historyRes.body.pastHostels));
+});
+
+test("manager monthly csv report exports cleanly", async () => {
+  const loginRes = await request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({
+      identifier: "manager@messarea.com",
+      password: "Password123!",
+    }),
+  });
+  assert.equal(loginRes.status, 200);
+
+  const csvRes = await request("/api/bookings/manager/report", {
+    headers: { Authorization: `Bearer ${loginRes.body.token}` },
+  });
+  assert.equal(csvRes.status, 200);
+  assert.ok(csvRes.body.raw.includes("Booking ID,Created At"));
+});
+
 test("enforces idempotency and prevents concurrent double booking on the same seat", async () => {
   const [s1Login, s2Login, seatsRes] = await Promise.all([
     request("/api/auth/login", {
@@ -97,7 +158,6 @@ test("enforces idempotency and prevents concurrent double booking on the same se
   const moveInDate = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10);
   const idempKey = `test-idemp-${Date.now()}`;
 
-  // Simultaneous booking attempts by two students for the same seat
   const [r1, r2] = await Promise.all([
     request("/api/bookings", {
       method: "POST",
@@ -125,7 +185,6 @@ test("enforces idempotency and prevents concurrent double booking on the same se
   const winnerToken = r1.status === 201 ? token1 : token2;
   const winnerBookingId = r1.status === 201 ? r1.body.booking.id : r2.body.booking.id;
 
-  // Retry with same idempotencyKey by winner must return same booking without duplicate
   if (r1.status === 201) {
     const retry = await request("/api/bookings", {
       method: "POST",
@@ -140,7 +199,6 @@ test("enforces idempotency and prevents concurrent double booking on the same se
     assert.equal(retry.body.booking.id, winnerBookingId);
   }
 
-  // Cleanup the test booking so seeded seats stay available
   await request(`/api/bookings/${winnerBookingId}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${winnerToken}` },

@@ -40,3 +40,24 @@ export const managerOnboardingSchema = z.object({
   messSize: z.coerce.number().int().min(1).max(2000),
   facilities: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
 });
+
+export const completeOnboardingSchema = z.discriminatedUnion("role", [
+  z.object({
+    fullName: z.string().trim().min(2, "Full name is required").max(120),
+    mobile: z
+      .string()
+      .trim()
+      .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a valid BD mobile number (01XXXXXXXXX)"),
+    role: z.literal("student"),
+    profile: studentOnboardingSchema,
+  }),
+  z.object({
+    fullName: z.string().trim().min(2, "Full name is required").max(120),
+    mobile: z
+      .string()
+      .trim()
+      .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a valid BD mobile number (01XXXXXXXXX)"),
+    role: z.literal("manager"),
+    profile: managerOnboardingSchema,
+  }),
+]);

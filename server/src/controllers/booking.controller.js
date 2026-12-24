@@ -6,13 +6,18 @@ const HOLD_MINUTES = 10;
 
 export const createBooking = async (req, res, next) => {
   try {
+    if (!req.user.onboarding_completed) {
+      return res.status(403).json({
+        message: "Please complete your student profile before booking a seat.",
+      });
+    }
+
     const studentId = req.user.id;
     const { seatId, moveInDate, studentNote } = req.body;
     const idempotencyKey =
       req.body.idempotencyKey || req.headers["idempotency-key"] || null;
 
     const result = await withTransaction(async (client) => {
-      // 1. Idempotency check: return existing booking if retried with same key
       if (idempotencyKey) {
         const existingIdemp = await client.query(
           `SELECT * FROM bookings
@@ -25,7 +30,6 @@ export const createBooking = async (req, res, next) => {
         }
       }
 
-      // 2. Acquire row-level lock on seat to serialize concurrent booking attempts
       const seatRes = await client.query(
         `SELECT s.id, s.hostel_id, s.manager_id, s.monthly_rent, s.advance_deposit,
                 s.status, h.verification_status, h.is_active
@@ -51,7 +55,6 @@ export const createBooking = async (req, res, next) => {
         );
       }
 
-      // 3. Ensure no confirmed paid/approved booking exists on this seat
       const activeBookingRes = await client.query(
         `SELECT id FROM bookings
          WHERE seat_id = $1 AND status IN ('paid', 'approved')
@@ -66,7 +69,6 @@ export const createBooking = async (req, res, next) => {
         );
       }
 
-      // 4. Enforce short checkout hold window so two students do not collide in checkout
       const holdRes = await client.query(
         `SELECT id, student_id, hold_expires_at
          FROM bookings
@@ -99,7 +101,6 @@ export const createBooking = async (req, res, next) => {
         );
       }
 
-      // 5. Server computes immutable price snapshot from DB
       const monthlyRent = Number(seat.monthly_rent);
       const advanceDeposit = Number(seat.advance_deposit || 0);
       const bookingAmount = Number((monthlyRent + advanceDeposit).toFixed(2));
@@ -171,7 +172,9 @@ export const getManagerBookings = async (req, res, next) => {
       `SELECT b.*,
               s.room_no, s.seat_label, s.room_type,
               u.full_name AS student_name, u.email AS student_email, u.mobile AS student_mobile,
-              sp.institution, sp.guardian_mobile,
+              sp.institution, sp.city AS student_city, sp.area AS student_area,
+              sp.present_address, sp.permanent_address,
+              sp.father_name, sp.mother_name, sp.guardian_mobile, sp.gender AS student_gender,
               p.gateway_session_id AS tran_id, p.status AS gateway_payment_status
        FROM bookings b
        JOIN seats s ON s.id = b.seat_id
@@ -189,6 +192,84 @@ export const getManagerBookings = async (req, res, next) => {
       [req.user.id]
     );
     return res.json({ bookings: rows });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const exportManagerMonthlyReport = async (req, res, next) => {
+  try {
+    const { month } = req.query; // optional YYYY-MM
+    const params = [req.user.id];
+    let monthFilter = "";
+    if (month && /^\d{4}-\d{2}$/.test(String(month))) {
+      params.push(`${month}%`);
+      monthFilter = `AND TO_CHAR(b.created_at, 'YYYY-MM') LIKE $2`;
+    }
+
+    const { rows } = await pool.query(
+      `SELECT b.id, b.created_at, b.move_in_date, b.status, b.payment_status,
+              b.monthly_rent_snapshot, b.booking_amount,
+              s.room_no, s.seat_label,
+              u.full_name AS student_name, u.mobile AS student_mobile, u.email AS student_email,
+              COALESCE(p.gateway_session_id, '') AS tran_id
+       FROM bookings b
+       JOIN seats s ON s.id = b.seat_id
+       JOIN users u ON u.id = b.student_id
+       LEFT JOIN LATERAL (
+         SELECT gateway_session_id FROM payments WHERE booking_id = b.id ORDER BY created_at DESC LIMIT 1
+       ) p ON TRUE
+       WHERE b.manager_id = $1 ${monthFilter}
+       ORDER BY b.created_at DESC`,
+      params
+    );
+
+    const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const header = [
+      "Booking ID",
+      "Created At",
+      "Move-In Date",
+      "Student Name",
+      "Mobile",
+      "Email",
+      "Room",
+      "Seat",
+      "Monthly Rent (BDT)",
+      "Total Paid/Due (BDT)",
+      "Booking Status",
+      "Payment Status",
+      "Transaction ID",
+    ];
+    const lines = [
+      header.join(","),
+      ...rows.map((r) =>
+        [
+          r.id,
+          new Date(r.created_at).toISOString().slice(0, 10),
+          String(r.move_in_date).slice(0, 10),
+          r.student_name,
+          r.student_mobile || "",
+          r.student_email,
+          r.room_no,
+          r.seat_label,
+          r.monthly_rent_snapshot,
+          r.booking_amount,
+          r.status,
+          r.payment_status,
+          r.tran_id,
+        ]
+          .map(escapeCsv)
+          .join(",")
+      ),
+    ];
+
+    const label = month || new Date().toISOString().slice(0, 7);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="messarea-report-${label}.csv"`
+    );
+    return res.send(lines.join("\n"));
   } catch (err) {
     next(err);
   }
@@ -217,7 +298,10 @@ export const updateBookingStatus = async (req, res, next) => {
       }
 
       if (actor.role !== "admin" && booking.manager_id !== actor.id) {
-        throw new AppError("Forbidden: You can only manage bookings for your own hostel", 403);
+        throw new AppError(
+          "Forbidden: You can only manage bookings for your own hostel",
+          403
+        );
       }
 
       const validTransitions = {
@@ -241,7 +325,11 @@ export const updateBookingStatus = async (req, res, next) => {
 
       const { rows } = await client.query(
         `UPDATE bookings
-         SET status = $2, manager_note = COALESCE(NULLIF($3, ''), manager_note), updated_at = NOW()
+         SET status = $2,
+             manager_note = COALESCE(NULLIF($3, ''), manager_note),
+             move_out_date = CASE WHEN $2 = 'completed' THEN CURRENT_DATE ELSE move_out_date END,
+             completed_at = CASE WHEN $2 = 'completed' THEN NOW() ELSE completed_at END,
+             updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
         [id, nextStatus, managerNote]
@@ -311,7 +399,10 @@ export const deleteMyBooking = async (req, res, next) => {
       if (!booking) {
         throw new AppError("Booking not found", 404);
       }
-      if (!["pending", "cancelled"].includes(booking.status) || booking.payment_status === "paid") {
+      if (
+        !["pending", "cancelled"].includes(booking.status) ||
+        booking.payment_status === "paid"
+      ) {
         throw new AppError("Cannot delete a paid or active booking", 409);
       }
 
@@ -320,7 +411,10 @@ export const deleteMyBooking = async (req, res, next) => {
         [id]
       );
 
-      await client.query(`DELETE FROM bookings WHERE id = $1 AND student_id = $2`, [id, studentId]);
+      await client.query(`DELETE FROM bookings WHERE id = $1 AND student_id = $2`, [
+        id,
+        studentId,
+      ]);
       return booking.id;
     });
 

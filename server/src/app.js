@@ -13,6 +13,9 @@ import paymentRoutes from "./routes/payment.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
+import favoriteRoutes from "./routes/favorite.routes.js";
+import studentRoutes from "./routes/student.routes.js";
 
 const app = express();
 
@@ -48,6 +51,9 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/uploads", uploadRoutes);
+app.use("/api/favorites", favoriteRoutes);
+app.use("/api/student", studentRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
