@@ -23,6 +23,12 @@ University students struggle to find verified mess/hostel seats near their campu
 - **Database:** PostgreSQL (Supabase)
 - **Payment Gateway:** SSLCommerz Sandbox v4 (`gwprocess/v4/api.php` + server-side `validationserverAPI.php`)
 
+## Features
+- **Authentication & RBAC:** Email/BD mobile (`+88` 11-digit) + password auth, Google Sign-In, `httpOnly` JWT cookies, live DB block checks, role middleware (`verifyAdmin`, `verifyManager`, `verifyStudent`), authenticated Change Password, and SSR cookie session sync (zero navbar flash on reload).
+- **Hostel & Seat Management:** Role-specific onboarding, Supabase Storage image uploads (client WebP compression), full CRUD on hostels/seats/bookings scoped by ownership, and A4 printable Student Admission Form with photo.
+- **Discovery & Search:** Server-side search, filter (city, area, gender, room type, facility, min/max rent, available only), sort, pagination (24/page), nearby seats matched to student profile, and favorites.
+- **Booking, SSLCommerz & Receipts:** Transactional double-booking protection (`FOR UPDATE`, 10-min `hold_expires_at`, `idempotency_key`, `uq_active_seat_booking`), SSLCommerz Sandbox (BDT) server-side verification, idempotent IPN handling, real-time notification badge sync, monthly CSV report export, and clean 1-page A4 PDF payment receipts.
+
 ## Live Links & Repository
 - **GitHub Repository:** https://github.com/TanjilHasan-Himel/mess-area
 - **Live Client:** https://mess-area.vercel.app
@@ -31,8 +37,8 @@ University students struggle to find verified mess/hostel seats near their campu
 ## Demo Test Accounts
 All seeded accounts use password: `Password123!`
 - **Admin:** `admin@messarea.com`
-- **Hostel Manager:** `manager@messarea.com` (and `manager2@messarea.com`)
-- **Student:** `student@messarea.com` (and `student2@messarea.com`)
+- **Hostel Manager (15 verified hostels across Dhaka, Rajshahi, Chattogram, Rangpur & Barishal):** `manager@messarea.com` (Dhaka · Dhanmondi), `lakeside.mirpur@gmail.com` (Dhaka · Mirpur), `padma.talaimari@gmail.com` (Rajshahi · Talaimari)
+- **Student:** `student@messarea.com` (Dhaka · Dhanmondi) and `student2@messarea.com` (Rajshahi · Talaimari)
 
 ## Token Storage Decision (Where & Why)
 We store the signed JWT inside an **`httpOnly`, `SameSite=Lax` cookie (`access_token`)** issued by Express, paired with Next.js `rewrites()` proxying `/api/*` to the Express backend so the cookie remains first-party across domains.
