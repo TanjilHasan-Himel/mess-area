@@ -66,11 +66,8 @@ function LoginContent() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <div className="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-[#141413]">Welcome back</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Log in with your email or mobile number.
-        </p>
+      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <h1 className="text-xl font-bold text-[#141413]">Log in</h1>
 
         {error ? (
           <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -78,31 +75,43 @@ function LoginContent() {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Email or Mobile Number
+            <label
+              htmlFor="login-identifier"
+              className="block text-xs font-medium text-slate-700"
+            >
+              Email or mobile
             </label>
             <input
+              id="login-identifier"
+              name="identifier"
               type="text"
+              autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="student@messarea.com or 017..."
-              className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus:border-[#0f766e] focus:outline-none"
+              placeholder="student@messarea.com"
+              className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-[#0f766e] focus:outline-none"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium text-slate-700"
+            >
               Password
             </label>
             <input
+              id="login-password"
+              name="password"
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus:border-[#0f766e] focus:outline-none"
+              placeholder="Password"
+              className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-[#0f766e] focus:outline-none"
               required
             />
           </div>
@@ -110,7 +119,7 @@ function LoginContent() {
           <button
             type="submit"
             disabled={submitting}
-            className="h-10 w-full rounded-md bg-[#0f766e] text-sm font-semibold text-white hover:bg-[#115e59] disabled:opacity-50"
+            className="h-11 w-full rounded-lg bg-[#0f766e] text-sm font-semibold text-white hover:bg-[#115e59] disabled:opacity-50"
           >
             {submitting ? "Signing in..." : "Log in"}
           </button>
@@ -118,43 +127,46 @@ function LoginContent() {
 
         <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
           <div className="h-px flex-1 bg-slate-200" />
-          <span>OR</span>
+          <span>or</span>
           <div className="h-px flex-1 bg-slate-200" />
         </div>
 
         <GoogleLoginButton onSuccess={navigateAfterLogin} />
 
-        <div className="mt-6 rounded-md border border-slate-200 bg-[#f6f6f4] p-3 text-xs">
-          <p className="font-semibold text-slate-800">Quick Demo Logins</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => fillDemo("student@messarea.com")}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-50"
-            >
-              Student
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo("manager@messarea.com")}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-50"
-            >
-              Manager
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo("admin@messarea.com")}
-              className="rounded border border-slate-300 bg-white px-2.5 py-1 hover:bg-slate-50"
-            >
-              Admin
-            </button>
-          </div>
+        <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-slate-500">
+          <span>Demo:</span>
+          <button
+            type="button"
+            onClick={() => fillDemo("student@messarea.com")}
+            className="font-medium text-slate-700 hover:underline"
+          >
+            Student
+          </button>
+          <span>&middot;</span>
+          <button
+            type="button"
+            onClick={() => fillDemo("manager@messarea.com")}
+            className="font-medium text-slate-700 hover:underline"
+          >
+            Manager
+          </button>
+          <span>&middot;</span>
+          <button
+            type="button"
+            onClick={() => fillDemo("admin@messarea.com")}
+            className="font-medium text-slate-700 hover:underline"
+          >
+            Admin
+          </button>
         </div>
 
-        <p className="mt-5 text-center text-xs text-slate-600">
-          New to messArea?{" "}
-          <Link href="/register" className="font-semibold text-[#0f766e] hover:underline">
-            Create an account
+        <p className="mt-4 text-center text-xs text-slate-600">
+          New here?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-[#0f766e] hover:underline"
+          >
+            Create account
           </Link>
         </p>
       </div>
@@ -164,7 +176,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<LoadingState label="Loading login..." />}>
+    <Suspense fallback={<LoadingState label="Loading..." />}>
       <LoginContent />
     </Suspense>
   );
