@@ -59,13 +59,18 @@ export const login = async (req, res, next) => {
   try {
     const { identifier, password } = req.body;
     const trimmed = identifier.trim();
+    const digits = trimmed.replace(/\D/g, "");
+    const normalizedMobile =
+      digits.startsWith("880") && digits.length === 13
+        ? digits.slice(2)
+        : digits;
 
     const { rows } = await pool.query(
       `SELECT id, full_name, email, mobile, password_hash, role, auth_provider, is_blocked, onboarding_completed, avatar_url
        FROM users
-       WHERE LOWER(email) = LOWER($1) OR mobile = $1
+       WHERE LOWER(email) = LOWER($1) OR mobile = $1 OR ($2 <> '' AND mobile = $2)
        LIMIT 1`,
-      [trimmed]
+      [trimmed, normalizedMobile]
     );
 
     const user = rows[0];

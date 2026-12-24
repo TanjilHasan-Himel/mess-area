@@ -47,13 +47,39 @@ test("rejects admin self-registration via role validation", async () => {
     method: "POST",
     body: JSON.stringify({
       fullName: "Attacker",
-      email: "attacker@example.com",
+      email: "attacker@gmail.com",
       mobile: "01799999999",
       password: "Password123!",
       role: "admin",
     }),
   });
   assert.equal(res.status, 400);
+});
+
+test("rejects untrusted email domain and non-11-digit BD mobile on register", async () => {
+  const badEmail = await request("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({
+      fullName: "Test User",
+      email: "user@randomuntrusted123.xyz",
+      mobile: "01799999998",
+      password: "Password123!",
+      role: "student",
+    }),
+  });
+  assert.equal(badEmail.status, 400);
+
+  const badPhone = await request("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({
+      fullName: "Test User",
+      email: "validuser@gmail.com",
+      mobile: "01712345",
+      password: "Password123!",
+      role: "student",
+    }),
+  });
+  assert.equal(badPhone.status, 400);
 });
 
 test("blocks student token from admin endpoint and verifies public seat listing", async () => {
