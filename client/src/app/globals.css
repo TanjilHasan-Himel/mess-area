@@ -1,11 +1,16 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-jakarta), var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
 :root {
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --ink: #111827;
-  --muted: #6b7280;
-  --border: #e5e7eb;
+  --bg: #ffffff;
+  --surface: #f6f6f4;
+  --ink: #141413;
+  --muted: #64748b;
+  --border: #e2e8f0;
   --accent: #0f766e;
   --accent-dark: #115e59;
 }
@@ -13,7 +18,14 @@
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #141413 !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 @media print {

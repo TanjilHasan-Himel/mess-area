@@ -80,6 +80,8 @@ export interface Booking {
   hostel_id: string;
   seat_id: string;
   move_in_date: string;
+  move_out_date?: string | null;
+  completed_at?: string | null;
   monthly_rent_snapshot: string | number;
   booking_amount: string | number;
   status: "pending" | "paid" | "approved" | "completed" | "cancelled" | "rejected";
@@ -92,6 +94,7 @@ export interface Booking {
   seat_label?: string;
   room_type?: string;
   hostel_name?: string;
+  hostel_image_url?: string;
   city?: string;
   area?: string;
   address?: string;
@@ -100,7 +103,14 @@ export interface Booking {
   student_email?: string;
   student_mobile?: string;
   institution?: string;
+  student_city?: string;
+  student_area?: string;
+  present_address?: string;
+  permanent_address?: string;
+  father_name?: string;
+  mother_name?: string;
   guardian_mobile?: string;
+  student_gender?: string;
   tran_id?: string | null;
   val_id?: string | null;
   gateway_payment_status?: string | null;
@@ -115,4 +125,24 @@ export interface NotificationItem {
   action_url: string | null;
   is_read: boolean;
   created_at: string;
+}
+
+export interface StudentPaymentRecord {
+  id: string;
+  tran_id: string;
+  val_id: string | null;
+  amount: string | number;
+  currency: string;
+  status: string;
+  raw_verified_at: string | null;
+  created_at: string;
+  booking_id: string;
+  move_in_date: string;
+  booking_status: string;
+  booking_amount: string | number;
+  payment_status: string;
+  hostel_name: string;
+  room_no: string;
+  seat_label: string;
+  room_type: string;
 }
