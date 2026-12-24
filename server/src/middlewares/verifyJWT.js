@@ -18,7 +18,7 @@ export const verifyJWT = async (req, res, next) => {
 
     // Fetch live role & block status so admin bans take effect immediately
     const { rows } = await pool.query(
-      `SELECT id, full_name, email, mobile, role, is_blocked, onboarding_completed, avatar_url
+      `SELECT id, full_name, email, mobile, role, auth_provider, is_blocked, onboarding_completed, avatar_url
        FROM users
        WHERE id = $1`,
       [decoded.userId]

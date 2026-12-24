@@ -8,7 +8,7 @@ const router = Router();
 router.post(
   "/image",
   verifyJWT,
-  verifyRole("manager", "admin"),
+  verifyRole("student", "manager", "admin"),
   uploadMiddleware,
   uploadImage
 );

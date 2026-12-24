@@ -171,13 +171,16 @@ export const getManagerBookings = async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT b.*,
               s.room_no, s.seat_label, s.room_type,
+              h.name AS hostel_name, h.city AS hostel_city, h.area AS hostel_area, h.address AS hostel_address,
               u.full_name AS student_name, u.email AS student_email, u.mobile AS student_mobile,
+              u.avatar_url AS student_avatar_url,
               sp.institution, sp.city AS student_city, sp.area AS student_area,
               sp.present_address, sp.permanent_address,
               sp.father_name, sp.mother_name, sp.guardian_mobile, sp.gender AS student_gender,
               p.gateway_session_id AS tran_id, p.status AS gateway_payment_status
        FROM bookings b
        JOIN seats s ON s.id = b.seat_id
+       JOIN hostels h ON h.id = b.hostel_id
        JOIN users u ON u.id = b.student_id
        LEFT JOIN student_profiles sp ON sp.user_id = b.student_id
        LEFT JOIN LATERAL (

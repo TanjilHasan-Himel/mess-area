@@ -181,17 +181,23 @@ export const completeOnboarding = async (req, res, next) => {
         : req.user.role;
 
     const updatedUser = await withTransaction(async (client) => {
+      const avatarUrl =
+        chosenRole === "student" && profile?.avatarUrl
+          ? profile.avatarUrl
+          : null;
+
       const { rows } = await client.query(
         `UPDATE users
          SET full_name = COALESCE(NULLIF($2, ''), full_name),
              mobile = $3,
              role = $4,
+             avatar_url = COALESCE($5, avatar_url),
              onboarding_completed = TRUE,
              updated_at = NOW()
          WHERE id = $1
          RETURNING id, full_name, email, mobile, role, is_blocked,
                    onboarding_completed, avatar_url`,
-        [userId, fullName.trim(), mobile.trim(), chosenRole]
+        [userId, fullName.trim(), mobile.trim(), chosenRole, avatarUrl]
       );
 
       if (chosenRole === "student") {

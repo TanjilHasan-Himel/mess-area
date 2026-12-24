@@ -13,6 +13,7 @@ const sanitizeUser = (row) => ({
   email: row.email,
   mobile: row.mobile,
   role: row.role,
+  authProvider: row.auth_provider || "local",
   isBlocked: row.is_blocked,
   onboardingCompleted: row.onboarding_completed,
   avatarUrl: row.avatar_url,
@@ -37,7 +38,7 @@ export const register = async (req, res, next) => {
     const { rows } = await pool.query(
       `INSERT INTO users (full_name, email, mobile, password_hash, auth_provider, role)
        VALUES ($1, $2, $3, $4, 'local', $5)
-       RETURNING id, full_name, email, mobile, role, is_blocked, onboarding_completed, avatar_url`,
+       RETURNING id, full_name, email, mobile, role, auth_provider, is_blocked, onboarding_completed, avatar_url`,
       [fullName, normalizedEmail, mobile, passwordHash, role]
     );
 
@@ -60,7 +61,7 @@ export const login = async (req, res, next) => {
     const trimmed = identifier.trim();
 
     const { rows } = await pool.query(
-      `SELECT id, full_name, email, mobile, password_hash, role, is_blocked, onboarding_completed, avatar_url
+      `SELECT id, full_name, email, mobile, password_hash, role, auth_provider, is_blocked, onboarding_completed, avatar_url
        FROM users
        WHERE LOWER(email) = LOWER($1) OR mobile = $1
        LIMIT 1`,
@@ -118,7 +119,7 @@ export const googleLogin = async (req, res, next) => {
     const avatarUrl = payload.picture || null;
 
     const existingRes = await pool.query(
-      `SELECT id, full_name, email, mobile, role, is_blocked, onboarding_completed, avatar_url, google_id
+      `SELECT id, full_name, email, mobile, role, auth_provider, is_blocked, onboarding_completed, avatar_url, google_id
        FROM users
        WHERE google_id = $1 OR LOWER(email) = $2
        LIMIT 1`,
@@ -137,7 +138,7 @@ export const googleLogin = async (req, res, next) => {
           `UPDATE users
            SET google_id = $2, avatar_url = COALESCE(avatar_url, $3), updated_at = NOW()
            WHERE id = $1
-           RETURNING id, full_name, email, mobile, role, is_blocked, onboarding_completed, avatar_url`,
+           RETURNING id, full_name, email, mobile, role, auth_provider, is_blocked, onboarding_completed, avatar_url`,
           [user.id, googleId, avatarUrl]
         );
         user = updated.rows[0];
@@ -147,7 +148,7 @@ export const googleLogin = async (req, res, next) => {
       const inserted = await pool.query(
         `INSERT INTO users (full_name, email, auth_provider, google_id, role, avatar_url)
          VALUES ($1, $2, 'google', $3, $4, $5)
-         RETURNING id, full_name, email, mobile, role, is_blocked, onboarding_completed, avatar_url`,
+         RETURNING id, full_name, email, mobile, role, auth_provider, is_blocked, onboarding_completed, avatar_url`,
         [fullName, email, googleId, assignedRole, avatarUrl]
       );
       user = inserted.rows[0];

@@ -9,6 +9,7 @@ const safeImageUrl = z
   );
 
 export const studentOnboardingSchema = z.object({
+  avatarUrl: safeImageUrl,
   institution: z.string().trim().min(2, "Institution is required").max(160),
   city: z.string().trim().min(2, "City is required").max(80),
   area: z.string().trim().min(2, "Area is required").max(100),
