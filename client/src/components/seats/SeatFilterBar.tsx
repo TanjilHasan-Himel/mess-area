@@ -1,6 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
+import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { getRoleTheme } from "@/lib/roleTheme";
 
 export interface SeatFilterState {
   search: string;
@@ -33,6 +37,21 @@ export function SeatFilterBar({
   onReset: () => void;
   total: number;
 }) {
+  const { user, studentProfile } = useAuth();
+  const theme = getRoleTheme(user, studentProfile);
+  const [locations, setLocations] = useState<{ cities: string[]; areas: string[] }>({
+    cities: [],
+    areas: [],
+  });
+
+  useEffect(() => {
+    apiFetch<{ cities: string[]; areas: string[] }>("/hostels/locations")
+      .then((res) =>
+        setLocations({ cities: res.cities || [], areas: res.areas || [] })
+      )
+      .catch(() => {});
+  }, []);
+
   const hasActiveFilters = Boolean(
     filters.search ||
       filters.city ||
@@ -48,6 +67,18 @@ export function SeatFilterBar({
 
   return (
     <div className="mb-8 space-y-3 border-b border-slate-200 pb-5">
+      {/* Dynamic location datalists collected from DB */}
+      <datalist id="messarea-cities">
+        {locations.cities.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+      <datalist id="messarea-areas">
+        {locations.areas.map((a) => (
+          <option key={a} value={a} />
+        ))}
+      </datalist>
+
       {/* Row 1: Primary search, location, sort */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
         <div className="relative lg:col-span-5">
@@ -59,7 +90,7 @@ export function SeatFilterBar({
             value={filters.search}
             onChange={(e) => onChange({ search: e.target.value })}
             placeholder="Search mess, area, or room..."
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#141413] placeholder:text-slate-400 focus:border-[#0f766e] focus:outline-none"
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#141413] placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
           />
         </div>
 
@@ -67,20 +98,22 @@ export function SeatFilterBar({
           id="filter-city"
           name="city"
           type="text"
+          list="messarea-cities"
           value={filters.city}
           onChange={(e) => onChange({ city: e.target.value })}
-          placeholder="City (e.g. Dhaka)"
-          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:border-[#0f766e] focus:outline-none lg:col-span-2"
+          placeholder="City"
+          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:outline-none lg:col-span-2"
         />
 
         <input
           id="filter-area"
           name="area"
           type="text"
+          list="messarea-areas"
           value={filters.area}
           onChange={(e) => onChange({ area: e.target.value })}
-          placeholder="Area (e.g. Dhanmondi)"
-          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:border-[#0f766e] focus:outline-none lg:col-span-3"
+          placeholder="Area"
+          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:outline-none lg:col-span-3"
         />
 
         <select
@@ -89,7 +122,7 @@ export function SeatFilterBar({
           value={filters.sort}
           onChange={(e) => onChange({ sort: e.target.value })}
           aria-label="Sort seats"
-          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#141413] focus:border-[#0f766e] focus:outline-none lg:col-span-2"
+          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#141413] focus:border-slate-900 focus:outline-none lg:col-span-2"
         >
           <option value="newest">Newest first</option>
           <option value="rent_asc">Rent: Low to high</option>
@@ -97,7 +130,7 @@ export function SeatFilterBar({
         </select>
       </div>
 
-      {/* Row 2: Pill controls & budget */}
+      {/* Row 2: Role-themed pill controls & budget */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div
@@ -112,7 +145,7 @@ export function SeatFilterBar({
                 onClick={() => onChange({ gender: opt.value })}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   filters.gender === opt.value
-                    ? "bg-[#141413] text-white"
+                    ? `${theme.solidBg} text-white`
                     : "text-slate-600 hover:text-[#141413]"
                 }`}
               >
@@ -127,7 +160,7 @@ export function SeatFilterBar({
             value={filters.roomType}
             onChange={(e) => onChange({ roomType: e.target.value })}
             aria-label="Room Type"
-            className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#0f766e] focus:outline-none"
+            className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-slate-900 focus:outline-none"
           >
             <option value="">All room types</option>
             <option value="single">Single Room</option>
@@ -144,7 +177,7 @@ export function SeatFilterBar({
             value={filters.facility}
             onChange={(e) => onChange({ facility: e.target.value })}
             placeholder="Facility (Wi-Fi)"
-            className="h-8 w-28 rounded-lg border border-slate-300 bg-white px-2.5 text-xs placeholder:text-slate-400 focus:border-[#0f766e] focus:outline-none"
+            className="h-8 w-28 rounded-lg border border-slate-300 bg-white px-2.5 text-xs placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
           />
 
           <div className="flex h-8 items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
@@ -176,7 +209,7 @@ export function SeatFilterBar({
             onClick={() => onChange({ availableOnly: !filters.availableOnly })}
             className={`h-8 rounded-lg border px-3 text-xs font-medium transition-colors ${
               filters.availableOnly
-                ? "border-[#0f766e] bg-[#0f766e] text-white"
+                ? `border-transparent ${theme.solidBg} text-white`
                 : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
@@ -192,7 +225,7 @@ export function SeatFilterBar({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1 font-semibold text-[#0f766e] hover:underline"
+              className={`inline-flex items-center gap-1 font-semibold hover:underline ${theme.accentText}`}
             >
               <RotateCcw className="h-3 w-3" />
               Clear all

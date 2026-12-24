@@ -190,9 +190,16 @@ function RegisterContent() {
           <button
             type="submit"
             disabled={submitting}
-            className="h-11 w-full rounded-lg bg-[#0f766e] text-sm font-semibold text-white hover:bg-[#115e59] disabled:opacity-50"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0f766e] text-sm font-semibold text-white transition-all hover:bg-[#115e59] disabled:opacity-70"
           >
-            {submitting ? "Creating..." : "Continue"}
+            {submitting ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                <span>Creating account...</span>
+              </>
+            ) : (
+              "Continue"
+            )}
           </button>
         </form>
 

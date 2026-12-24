@@ -12,7 +12,7 @@ import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatCard } from "@/components/seats/SeatCard";
 import { ReceiptModal } from "@/components/bookings/ReceiptModal";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { DashboardSkeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 
@@ -222,9 +222,6 @@ export default function StudentDashboardPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold capitalize">
-              {studentProfile?.gender || "Student"} Portal
-            </span>
             <button
               type="button"
               onClick={() => {
@@ -255,7 +252,7 @@ export default function StudentDashboardPage() {
         {error ? <ErrorBanner message={error} onRetry={loadData} /> : null}
 
         {loading ? (
-          <LoadingState label="Loading your student dashboard..." />
+          <DashboardSkeleton />
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

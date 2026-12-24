@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { FALLBACK_ROOM_IMAGE, resolveSafeImageUrl } from "@/lib/imageUrl";
-import { compressImageForUpload, formatBytes } from "@/lib/imageCompress";
+import { compressImageForUpload } from "@/lib/imageCompress";
 
 export function ImageUploadField({
   label,
@@ -22,33 +22,29 @@ export function ImageUploadField({
   isAvatar?: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
-  const [compressionNote, setCompressionNote] = useState("");
   const [error, setError] = useState("");
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setError("");
-    setCompressionNote("");
     setUploading(true);
 
     try {
-      const { file: compressedFile, originalBytes, compressedBytes } =
-        await compressImageForUpload(file, isAvatar ? 600 : 1000, 0.82);
+      const { file: preparedFile } = await compressImageForUpload(
+        file,
+        isAvatar ? 600 : 1000,
+        0.82
+      );
 
       const formData = new FormData();
-      formData.append("image", compressedFile);
+      formData.append("image", preparedFile);
       const res = await apiFetch<{ url: string }>("/uploads/image", {
         method: "POST",
         body: formData,
       });
 
       onChange(res.url);
-      setCompressionNote(
-        `Optimized: ${formatBytes(originalBytes)} → ${formatBytes(
-          compressedBytes
-        )} (WebP)`
-      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -89,7 +85,7 @@ export function ImageUploadField({
               <Upload className="h-3.5 w-3.5 text-slate-700" />
               <span>
                 {uploading
-                  ? "Compressing & Uploading..."
+                  ? "Uploading..."
                   : value
                   ? "Change Photo"
                   : "Upload Photo"}
@@ -103,15 +99,9 @@ export function ImageUploadField({
               />
             </label>
             <span className="text-[11px] text-slate-500">
-              Auto-compressed to WebP &middot; Max 5MB
+              JPG, PNG, or WebP (max 5MB)
             </span>
           </div>
-
-          {compressionNote ? (
-            <p className="text-[11px] font-medium text-emerald-700">
-              {compressionNote}
-            </p>
-          ) : null}
 
           {allowUrlPaste ? (
             <input

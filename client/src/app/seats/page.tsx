@@ -8,7 +8,7 @@ import { Seat } from "@/types";
 import { SeatCard } from "@/components/seats/SeatCard";
 import { SeatFilterBar, SeatFilterState } from "@/components/seats/SeatFilterBar";
 import { Pagination } from "@/components/seats/Pagination";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { SeatGridSkeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 
@@ -137,7 +137,7 @@ function SeatsContent() {
       {error ? <ErrorBanner message={error} onRetry={fetchSeats} /> : null}
 
       {loading ? (
-        <LoadingState label="Finding verified seats..." />
+        <SeatGridSkeleton count={8} />
       ) : seats.length === 0 ? (
         <EmptyState
           title="No matching seats found"
@@ -182,7 +182,7 @@ function SeatsContent() {
 
 export default function SeatsListingPage() {
   return (
-    <Suspense fallback={<LoadingState label="Loading seats..." />}>
+    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><SeatGridSkeleton count={8} /></div>}>
       <SeatsContent />
     </Suspense>
   );

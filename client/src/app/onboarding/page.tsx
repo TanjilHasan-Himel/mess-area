@@ -71,6 +71,18 @@ export default function UnifiedOnboardingPage() {
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [locations, setLocations] = useState<{ cities: string[]; areas: string[] }>({
+    cities: [],
+    areas: [],
+  });
+
+  useEffect(() => {
+    apiFetch<{ cities: string[]; areas: string[] }>("/hostels/locations")
+      .then((res) =>
+        setLocations({ cities: res.cities || [], areas: res.areas || [] })
+      )
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -211,6 +223,16 @@ export default function UnifiedOnboardingPage() {
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              <datalist id="ob-cities">
+                {locations.cities.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+              <datalist id="ob-areas">
+                {locations.areas.map((a) => (
+                  <option key={a} value={a} />
+                ))}
+              </datalist>
               {/* Section 1: Account & Identity */}
               <div className="space-y-4">
                 <h2 className="border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -327,6 +349,7 @@ export default function UnifiedOnboardingPage() {
                         <input
                           id="st-city"
                           type="text"
+                          list="ob-cities"
                           value={studentForm.city}
                           onChange={(e) =>
                             setStudentForm({
@@ -343,6 +366,7 @@ export default function UnifiedOnboardingPage() {
                         <input
                           id="st-area"
                           type="text"
+                          list="ob-areas"
                           value={studentForm.area}
                           onChange={(e) =>
                             setStudentForm({
@@ -526,6 +550,7 @@ export default function UnifiedOnboardingPage() {
                       <input
                         id="mg-city"
                         type="text"
+                        list="ob-cities"
                         value={managerForm.city}
                         onChange={(e) =>
                           setManagerForm({
@@ -542,6 +567,7 @@ export default function UnifiedOnboardingPage() {
                       <input
                         id="mg-area"
                         type="text"
+                        list="ob-areas"
                         value={managerForm.area}
                         onChange={(e) =>
                           setManagerForm({
@@ -656,9 +682,16 @@ export default function UnifiedOnboardingPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className={`h-11 w-full rounded-lg text-sm font-semibold text-white disabled:opacity-50 ${theme.solidBg} ${theme.solidHoverBg}`}
+                className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white transition-all disabled:opacity-70 ${theme.solidBg} ${theme.solidHoverBg}`}
               >
-                {submitting ? "Saving..." : "Save and continue"}
+                {submitting ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    <span>Saving profile...</span>
+                  </>
+                ) : (
+                  "Save and continue"
+                )}
               </button>
             </form>
           </div>

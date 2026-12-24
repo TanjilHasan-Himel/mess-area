@@ -14,8 +14,8 @@ export function ReceiptModal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:static print:block print:bg-white print:p-0">
+      <div className="print-only-sheet w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-6">
         <div className="no-print flex items-center justify-between border-b border-neutral-200 pb-3">
           <h3 className="text-base font-semibold text-neutral-900">
             Booking Payment Receipt

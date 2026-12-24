@@ -60,7 +60,7 @@ export function Header() {
               <NotificationBell />
               <Link
                 href={dashboardHref}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${theme.accentBorder} ${theme.softBg} ${theme.accentText}`}
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${theme.accentBorder} ${theme.softBg} ${theme.accentText}`}
               >
                 {user.avatarUrl ? (
                   <img
@@ -68,10 +68,14 @@ export function Header() {
                     alt={user.fullName}
                     className="h-5 w-5 rounded-full object-cover"
                   />
-                ) : null}
-                <span>
-                  {user.fullName.split(" ")[0]} &middot; {user.role}
-                </span>
+                ) : (
+                  <span
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white ${theme.solidBg}`}
+                  >
+                    {user.fullName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span>{user.fullName.split(" ")[0]}</span>
               </Link>
               <button
                 type="button"

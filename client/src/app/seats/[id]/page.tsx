@@ -21,7 +21,7 @@ import {
   resolveSafeImageUrl,
 } from "@/lib/imageUrl";
 import { getRoleTheme } from "@/lib/roleTheme";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { DetailsSkeleton } from "@/components/ui/LoadingState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { DatePickerCalendar } from "@/components/ui/DatePickerCalendar";
 
@@ -148,7 +148,7 @@ export default function SeatDetailsPage({
     }
   };
 
-  if (loading) return <LoadingState label="Loading seat details..." />;
+  if (loading) return <DetailsSkeleton />;
   if (error && !seat) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">

@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BedDouble, Building2, Home, Search, Users } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { getRoleTheme } from "@/lib/roleTheme";
 import { Seat } from "@/types";
 import { SeatCard } from "@/components/seats/SeatCard";
+import { SeatGridSkeleton } from "@/components/ui/LoadingState";
 
 const CATEGORIES = [
   { label: "All", value: "", icon: Home },
@@ -19,14 +21,28 @@ const CATEGORIES = [
 
 export default function HomePage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, studentProfile } = useAuth();
+  const theme = getRoleTheme(user, studentProfile);
+
   const [seats, setSeats] = useState<Seat[]>([]);
+  const [nearbySeats, setNearbySeats] = useState<Seat[]>([]);
+  const [areaSuggestions, setAreaSuggestions] = useState<string[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [activeRoomType, setActiveRoomType] = useState("");
   const [whereQuery, setWhereQuery] = useState("");
   const [genderQuery, setGenderQuery] = useState("");
   const [maxRent, setMaxRent] = useState("");
+
+  useEffect(() => {
+    apiFetch<{ cities: string[]; areas: string[] }>("/hostels/locations")
+      .then((res) =>
+        setAreaSuggestions([
+          ...new Set([...(res.areas || []), ...(res.cities || [])]),
+        ])
+      )
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -40,7 +56,13 @@ export default function HomePage() {
   }, [activeRoomType]);
 
   useEffect(() => {
-    if (user?.role !== "student") return;
+    if (user?.role !== "student") {
+      setNearbySeats([]);
+      return;
+    }
+    apiFetch<{ seats: Seat[] }>("/seats/nearby")
+      .then((res) => setNearbySeats(res.seats || []))
+      .catch(() => setNearbySeats([]));
     apiFetch<{ favoriteIds: string[] }>("/favorites")
       .then((res) => setFavoriteIds(new Set(res.favoriteIds || [])))
       .catch(() => {});
@@ -77,15 +99,26 @@ export default function HomePage() {
     router.push(`/seats?${qs.toString()}`);
   };
 
-  const dhanmondiSeats = seats.filter(
-    (s) => s.area?.toLowerCase().includes("dhanmondi")
-  );
-  const mirpurSeats = seats.filter(
-    (s) => s.area?.toLowerCase().includes("mirpur")
-  );
+  // Group seats dynamically by actual DB areas (no hardcoded city/area names)
+  const areaGroups = useMemo(() => {
+    const map = new Map<string, Seat[]>();
+    for (const s of seats) {
+      const area = s.area?.trim();
+      if (!area) continue;
+      if (!map.has(area)) map.set(area, []);
+      map.get(area)!.push(s);
+    }
+    return Array.from(map.entries()).slice(0, 4);
+  }, [seats]);
 
   return (
     <div className="bg-white">
+      <datalist id="home-location-suggestions">
+        {areaSuggestions.map((loc) => (
+          <option key={loc} value={loc} />
+        ))}
+      </datalist>
+
       {/* Category Strip + Pill Search Bar */}
       <section className="border-b border-slate-100 bg-white">
         <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6">
@@ -100,7 +133,7 @@ export default function HomePage() {
                   onClick={() => setActiveRoomType(cat.value)}
                   className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? "bg-[#141413] text-white"
+                      ? `${theme.solidBg} text-white`
                       : "bg-[#f6f6f4] text-slate-600 hover:text-[#141413]"
                   }`}
                 >
@@ -126,6 +159,7 @@ export default function HomePage() {
                 id="home-where"
                 name="search"
                 type="text"
+                list="home-location-suggestions"
                 value={whereQuery}
                 onChange={(e) => setWhereQuery(e.target.value)}
                 placeholder="Search area or mess"
@@ -176,7 +210,7 @@ export default function HomePage() {
             <button
               type="submit"
               aria-label="Search seats"
-              className="flex h-10 items-center justify-center gap-2 rounded-full bg-[#0f766e] px-5 text-xs font-semibold text-white hover:bg-[#115e59] sm:h-11 sm:w-11 sm:px-0"
+              className={`flex h-10 items-center justify-center gap-2 rounded-full px-5 text-xs font-semibold text-white sm:h-11 sm:w-11 sm:px-0 ${theme.solidBg} ${theme.solidHoverBg}`}
             >
               <Search className="h-4 w-4" />
               <span className="sm:hidden">Search</span>
@@ -188,32 +222,32 @@ export default function HomePage() {
       {/* Seat Rows */}
       <div className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6">
         {loading ? (
-          <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="space-y-2.5">
-                <div className="aspect-square animate-pulse rounded-xl bg-slate-200" />
-                <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />
-              </div>
-            ))}
-          </div>
+          <SeatGridSkeleton count={8} />
         ) : (
-          <>
-            {dhanmondiSeats.length > 0 ? (
+          <div className="animate-fade-up space-y-12">
+            {/* Exact location match when a student is logged in */}
+            {user?.role === "student" &&
+            studentProfile &&
+            nearbySeats.length > 0 ? (
               <section>
                 <div className="mb-4 flex items-center justify-between">
                   <Link
-                    href="/seats?area=Dhanmondi"
+                    href={`/seats?city=${encodeURIComponent(
+                      studentProfile.city
+                    )}&area=${encodeURIComponent(studentProfile.area)}`}
                     className="inline-flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#141413] hover:underline"
                   >
-                    <span>Seats in Dhanmondi</span>
+                    <span>
+                      Near your location ({studentProfile.area},{" "}
+                      {studentProfile.city})
+                    </span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-                  {dhanmondiSeats.map((seat) => (
+                  {nearbySeats.map((seat) => (
                     <SeatCard
-                      key={seat.id}
+                      key={`near-${seat.id}`}
                       seat={seat}
                       isFavorited={favoriteIds.has(seat.id)}
                       onToggleFavorite={handleToggleFavorite}
@@ -223,19 +257,20 @@ export default function HomePage() {
               </section>
             ) : null}
 
-            {mirpurSeats.length > 0 ? (
-              <section>
+            {/* Dynamic area sections from verified DB listings */}
+            {areaGroups.map(([areaName, areaSeats]) => (
+              <section key={areaName}>
                 <div className="mb-4 flex items-center justify-between">
                   <Link
-                    href="/seats?area=Mirpur"
+                    href={`/seats?area=${encodeURIComponent(areaName)}`}
                     className="inline-flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#141413] hover:underline"
                   >
-                    <span>Seats in Mirpur</span>
+                    <span>Seats in {areaName}</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-                  {mirpurSeats.map((seat) => (
+                  {areaSeats.map((seat) => (
                     <SeatCard
                       key={seat.id}
                       seat={seat}
@@ -245,7 +280,7 @@ export default function HomePage() {
                   ))}
                 </div>
               </section>
-            ) : null}
+            ))}
 
             <section>
               <div className="mb-4 flex items-center justify-between">
@@ -253,7 +288,7 @@ export default function HomePage() {
                   href="/seats"
                   className="inline-flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#141413] hover:underline"
                 >
-                  <span>All available seats</span>
+                  <span>All seats</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -274,7 +309,7 @@ export default function HomePage() {
                 </div>
               )}
             </section>
-          </>
+          </div>
         )}
       </div>
     </div>

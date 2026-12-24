@@ -10,7 +10,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatForm } from "@/components/seats/SeatForm";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { DashboardSkeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { formatRoomType } from "@/lib/imageUrl";
@@ -160,6 +160,7 @@ export default function ManagerDashboardPage() {
   return (
     <RoleGuard allowedRoles={["manager"]}>
       <div className="space-y-8">
+        <div className={selectedStudentBooking ? "no-print space-y-8" : "space-y-8"}>
         <div className={`no-print flex flex-wrap items-center justify-between gap-3 rounded-xl p-6 text-white ${theme.gradientBg}`}>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
@@ -217,7 +218,7 @@ export default function ManagerDashboardPage() {
         {error ? <ErrorBanner message={error} onRetry={loadData} /> : null}
 
         {loading ? (
-          <LoadingState label="Loading hostel workspace..." />
+          <DashboardSkeleton />
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -248,7 +249,7 @@ export default function ManagerDashboardPage() {
                     setEditingSeat(null);
                     setShowSeatForm((prev) => !prev);
                   }}
-                  className="rounded-md bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#115e59]"
+                  className={`rounded-md px-3.5 py-2 text-xs font-semibold text-white ${theme.solidBg} ${theme.solidHoverBg}`}
                 >
                   {showSeatForm ? "Close Form" : "+ Add Seat"}
                 </button>
@@ -423,7 +424,7 @@ export default function ManagerDashboardPage() {
                                     onClick={() =>
                                       handleBookingStatus(b.id, "approved")
                                     }
-                                    className="rounded bg-[#0f766e] px-2.5 py-1 font-medium text-white hover:bg-[#115e59]"
+                                    className={`rounded px-2.5 py-1 font-medium text-white ${theme.solidBg} ${theme.solidHoverBg}`}
                                   >
                                     Approve
                                   </button>
@@ -460,11 +461,12 @@ export default function ManagerDashboardPage() {
             </section>
           </>
         )}
+        </div>
 
-        {/* Student Admission & Verification Form Modal (Printable with Photo) */}
+        {/* Student Admission & Verification Form Modal (A4 Printable with Photo) */}
         {selectedStudentBooking ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 print:static print:bg-white print:p-0">
-            <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 print:static print:block print:bg-white print:p-0">
+            <div className="print-only-sheet w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
               <div className="no-print flex items-center justify-between border-b border-slate-200 pb-3">
                 <h3 className="text-base font-bold text-[#141413]">
                   Student Admission &amp; Verification Form
@@ -478,46 +480,65 @@ export default function ManagerDashboardPage() {
                 </button>
               </div>
 
-              <div className="mt-4 space-y-5">
+              <div className="mt-4 space-y-6">
+                <div className="flex items-center justify-between border-b-2 border-slate-900 pb-4">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src="/images/messarea-logo.jpg"
+                      alt="messArea"
+                      className="h-12 w-12 object-contain"
+                    />
+                    <div>
+                      <p className="text-base font-bold text-[#141413]">
+                        {hostel?.name || "messArea Residence"}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {hostel ? `${hostel.address} (${hostel.area}, ${hostel.city})` : "Official Resident Admission Form"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right text-[11px] text-slate-500">
+                    <p className="font-semibold uppercase text-[#141413]">Admission Form</p>
+                    <p className="font-mono">ID: {selectedStudentBooking.id.slice(0, 8)}</p>
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
                   <div className="flex items-center gap-4">
                     {selectedStudentBooking.student_avatar_url ? (
                       <img
                         src={selectedStudentBooking.student_avatar_url}
                         alt={selectedStudentBooking.student_name || "Student"}
-                        className="h-20 w-20 rounded-lg border border-slate-300 object-cover"
+                        className="h-24 w-24 rounded-lg border border-slate-300 object-cover"
                       />
                     ) : (
-                      <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs font-semibold text-slate-400">
+                      <div className="flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs font-semibold text-slate-400">
                         No Photo
                       </div>
                     )}
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                        messArea Resident Form
-                      </p>
                       <h4 className="text-lg font-bold text-[#141413]">
                         {selectedStudentBooking.student_name}
                       </h4>
                       <p className="text-xs text-slate-600">
-                        {selectedStudentBooking.institution || "Institution N/A"} &middot;{" "}
-                        <span className="capitalize">
-                          {selectedStudentBooking.student_gender || "N/A"}
-                        </span>
+                        {selectedStudentBooking.institution || "Institution N/A"}
+                      </p>
+                      <p className="mt-1 text-xs capitalize text-slate-500">
+                        Gender: {selectedStudentBooking.student_gender || "N/A"}
                       </p>
                     </div>
                   </div>
-                  <div className="text-left text-xs sm:text-right">
-                    <p className="font-mono font-semibold text-[#141413]">
+                  <div className="rounded-lg border border-slate-200 bg-[#f6f6f4] px-4 py-2.5 text-left text-xs sm:text-right">
+                    <p className="font-mono font-bold text-[#141413]">
                       Room {selectedStudentBooking.room_no} &middot;{" "}
                       {selectedStudentBooking.seat_label}
                     </p>
-                    <p className="text-slate-600">
+                    <p className="mt-0.5 text-slate-600">
                       Move-in:{" "}
                       {String(selectedStudentBooking.move_in_date).slice(0, 10)}
                     </p>
-                    <p className="font-mono text-slate-500">
-                      Tran ID: {selectedStudentBooking.tran_id || "Pending"}
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      Tran: {selectedStudentBooking.tran_id || "Pending"}
                     </p>
                   </div>
                 </div>
@@ -586,6 +607,15 @@ export default function ManagerDashboardPage() {
                 </div>
               </div>
 
+              <div className="hidden grid-cols-2 gap-12 pt-12 text-xs text-slate-600 print:grid">
+                <div className="border-t border-slate-400 pt-2 text-center">
+                  Student Signature &amp; Date
+                </div>
+                <div className="border-t border-slate-400 pt-2 text-center">
+                  Hostel Manager Signature &amp; Seal
+                </div>
+              </div>
+
               <div className="no-print mt-6 flex justify-end gap-2 border-t border-slate-200 pt-4">
                 <button
                   type="button"
@@ -593,7 +623,7 @@ export default function ManagerDashboardPage() {
                   className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white ${theme.solidBg} ${theme.solidHoverBg}`}
                 >
                   <Printer className="h-4 w-4" />
-                  Download / Print Form (PDF)
+                  Print / Save A4 PDF
                 </button>
               </div>
             </div>
