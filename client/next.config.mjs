@@ -1,8 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async rewrites() {
-    const backendOrigin =
-      process.env.BACKEND_ORIGIN || "http://localhost:5000";
+    const defaultOrigin =
+      process.env.NODE_ENV === "production"
+        ? "https://mess-area.onrender.com"
+        : "http://localhost:5000";
+    const backendOrigin = process.env.BACKEND_ORIGIN || defaultOrigin;
     return [
       {
         source: "/api/:path*",

@@ -25,8 +25,8 @@ University students struggle to find verified mess/hostel seats near their campu
 
 ## Live Links & Repository
 - **GitHub Repository:** https://github.com/TanjilHasan-Himel/mess-area
-- **Live Client:** _Add Vercel URL after deployment_
-- **Live Server:** _Add Render URL after deployment_
+- **Live Client:** https://mess-area.vercel.app
+- **Live Server:** https://mess-area.onrender.com
 
 ## Demo Test Accounts
 All seeded accounts use password: `Password123!`
