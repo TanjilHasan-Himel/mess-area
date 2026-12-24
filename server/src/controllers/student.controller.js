@@ -1,4 +1,4 @@
-import { pool } from "../config/db.js";
+import { pool, withTransaction } from "../config/db.js";
 
 export const getStudentHistory = async (req, res, next) => {
   try {
@@ -54,6 +54,85 @@ export const getStudentHistory = async (req, res, next) => {
       ),
     });
   } catch (err) {
+    next(err);
+  }
+};
+
+export const updateMyStudentProfile = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const {
+      fullName,
+      mobile,
+      avatarUrl,
+      institution,
+      city,
+      area,
+      presentAddress,
+      permanentAddress,
+      fatherName,
+      motherName,
+      guardianMobile,
+      gender,
+    } = req.body;
+
+    const result = await withTransaction(async (client) => {
+      const uRes = await client.query(
+        `UPDATE users
+         SET full_name = $2,
+             mobile = $3,
+             avatar_url = COALESCE($4, avatar_url),
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING id, full_name, email, mobile, role, auth_provider,
+                   is_blocked, onboarding_completed, avatar_url`,
+        [userId, fullName.trim(), mobile.trim(), avatarUrl || null]
+      );
+
+      const pRes = await client.query(
+        `INSERT INTO student_profiles (
+           user_id, institution, city, area, present_address, permanent_address,
+           father_name, mother_name, guardian_mobile, gender, updated_at
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
+         ON CONFLICT (user_id) DO UPDATE SET
+           institution = EXCLUDED.institution,
+           city = EXCLUDED.city,
+           area = EXCLUDED.area,
+           present_address = EXCLUDED.present_address,
+           permanent_address = EXCLUDED.permanent_address,
+           father_name = EXCLUDED.father_name,
+           mother_name = EXCLUDED.mother_name,
+           guardian_mobile = EXCLUDED.guardian_mobile,
+           gender = EXCLUDED.gender,
+           updated_at = NOW()
+         RETURNING *`,
+        [
+          userId,
+          institution,
+          city,
+          area,
+          presentAddress,
+          permanentAddress,
+          fatherName,
+          motherName,
+          guardianMobile,
+          gender,
+        ]
+      );
+
+      return { user: uRes.rows[0], profile: pRes.rows[0] };
+    });
+
+    return res.json({
+      message: "Profile updated",
+      profile: result.profile,
+    });
+  } catch (err) {
+    if (err.code === "23505") {
+      return res
+        .status(409)
+        .json({ message: "This mobile number is already registered" });
+    }
     next(err);
   }
 };

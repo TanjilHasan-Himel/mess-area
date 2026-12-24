@@ -24,6 +24,15 @@ export const studentOnboardingSchema = z.object({
   gender: z.enum(["male", "female", "other"]),
 });
 
+export const studentProfileUpdateSchema = studentOnboardingSchema.extend({
+  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  mobile: z
+    .string()
+    .trim()
+    .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a valid BD mobile number (01XXXXXXXXX)"),
+  avatarUrl: safeImageUrl.optional(),
+});
+
 export const managerOnboardingSchema = z.object({
   name: z.string().trim().min(3, "Hostel/Mess name is required").max(160),
   description: z.string().trim().max(1000).optional().default(""),
