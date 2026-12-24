@@ -77,8 +77,16 @@ export const studentOnboardingSchema = z.object({
   institution: z.string().trim().min(2, "Institution is required"),
   city: z.string().trim().min(2, "City is required"),
   area: z.string().trim().min(2, "Area is required"),
-  presentAddress: z.string().trim().min(5, "Present address is required"),
-  permanentAddress: z.string().trim().min(5, "Permanent address is required"),
+  presentAddress: z
+    .string()
+    .trim()
+    .min(1, "Present address is required")
+    .min(5, "Present address must be at least 5 characters"),
+  permanentAddress: z
+    .string()
+    .trim()
+    .min(1, "Permanent address is required")
+    .min(5, "Permanent address must be at least 5 characters"),
   fatherName: z.string().trim().min(2, "Father name is required"),
   motherName: z.string().trim().min(2, "Mother name is required"),
   guardianMobile: bdMobileSchema,
@@ -86,8 +94,17 @@ export const studentOnboardingSchema = z.object({
 });
 
 export const managerOnboardingSchema = z.object({
-  name: z.string().trim().min(3, "Mess/Hostel name is required"),
-  description: z.string().trim().min(5, "Description is required").max(1000),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Mess/Hostel name is required")
+    .min(3, "Mess/Hostel name must be at least 3 characters"),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Description is required")
+    .min(3, "Description must be at least 3 characters")
+    .max(1000, "Description must be under 1000 characters"),
   imageUrl: z
     .string()
     .trim()
@@ -97,7 +114,11 @@ export const managerOnboardingSchema = z.object({
     ),
   city: z.string().trim().min(2, "City is required"),
   area: z.string().trim().min(2, "Area is required"),
-  address: z.string().trim().min(5, "Address is required"),
+  address: z
+    .string()
+    .trim()
+    .min(1, "Address is required")
+    .min(5, "Address must be at least 5 characters"),
   contactMobile: bdMobileSchema,
   contactEmail: trustedEmailSchema,
   genderType: z.enum(["male", "female", "coed"]),

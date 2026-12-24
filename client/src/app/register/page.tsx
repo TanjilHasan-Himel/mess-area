@@ -9,7 +9,6 @@ import { registerSchema } from "@/lib/validation";
 import { useAuth } from "@/context/AuthContext";
 import { User } from "@/types";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
-import { LoadingState } from "@/components/ui/LoadingState";
 import { BdMobileInput } from "@/components/ui/BdMobileInput";
 import { TopProgressBar } from "@/components/ui/TopProgressBar";
 
@@ -89,7 +88,11 @@ function RegisterContent() {
   };
 
   if (loading || user) {
-    return <LoadingState label="Checking session..." />;
+    return (
+      <div className="min-h-[60vh]">
+        <TopProgressBar active />
+      </div>
+    );
   }
 
   return (
@@ -328,7 +331,13 @@ function RegisterContent() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<LoadingState label="Loading..." />}>
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh]">
+          <TopProgressBar active />
+        </div>
+      }
+    >
       <RegisterContent />
     </Suspense>
   );

@@ -8,7 +8,6 @@ import { loginSchema } from "@/lib/validation";
 import { useAuth } from "@/context/AuthContext";
 import { User } from "@/types";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
-import { LoadingState } from "@/components/ui/LoadingState";
 import { TopProgressBar } from "@/components/ui/TopProgressBar";
 
 function LoginContent() {
@@ -80,7 +79,11 @@ function LoginContent() {
   };
 
   if (loading || user) {
-    return <LoadingState label="Checking session..." />;
+    return (
+      <div className="min-h-[60vh]">
+        <TopProgressBar active />
+      </div>
+    );
   }
 
   return (
@@ -206,7 +209,13 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<LoadingState label="Loading..." />}>
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh]">
+          <TopProgressBar active />
+        </div>
+      }
+    >
       <LoginContent />
     </Suspense>
   );
