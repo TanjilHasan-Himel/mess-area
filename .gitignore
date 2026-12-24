@@ -9,6 +9,7 @@ out/
 dist/
 build/
 client/next-env.d.ts
+*.tsbuildinfo
 
 # environment files (never commit real secrets)
 .env
