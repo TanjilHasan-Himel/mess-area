@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { seatFormSchema } from "@/lib/validation";
 import { Seat } from "@/types";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
 
 export function SeatForm({
   initialSeat,
@@ -35,7 +36,9 @@ export function SeatForm({
   const [advanceDeposit, setAdvanceDeposit] = useState(
     initialSeat ? String(initialSeat.advance_deposit) : "0"
   );
-  const [imageUrl, setImageUrl] = useState(initialSeat?.image_url || "/images/sample-room.jpg");
+  const [imageUrl, setImageUrl] = useState(
+    initialSeat?.image_url || "/images/room-shared2.jpg"
+  );
   const [amenitiesText, setAmenitiesText] = useState(
     (initialSeat?.amenities || []).join(", ")
   );
@@ -79,14 +82,14 @@ export function SeatForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+        <p className="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">
           {error}
         </p>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-xs font-medium text-neutral-700">
+          <label className="block text-xs font-medium text-slate-700">
             Room No
           </label>
           <input
@@ -94,12 +97,12 @@ export function SeatForm({
             value={roomNo}
             onChange={(e) => setRoomNo(e.target.value)}
             placeholder="e.g. 204"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             required
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-neutral-700">
+          <label className="block text-xs font-medium text-slate-700">
             Seat Label
           </label>
           <input
@@ -107,7 +110,7 @@ export function SeatForm({
             value={seatLabel}
             onChange={(e) => setSeatLabel(e.target.value)}
             placeholder="e.g. Window Bed A"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             required
           />
         </div>
@@ -115,7 +118,7 @@ export function SeatForm({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label className="block text-xs font-medium text-neutral-700">
+          <label className="block text-xs font-medium text-slate-700">
             Room Type
           </label>
           <select
@@ -125,7 +128,7 @@ export function SeatForm({
                 e.target.value as "single" | "shared_2" | "shared_3" | "shared_4" | "dorm"
               )
             }
-            className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             <option value="single">Single</option>
             <option value="shared_2">2-Share</option>
@@ -136,7 +139,7 @@ export function SeatForm({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700">
+          <label className="block text-xs font-medium text-slate-700">
             Monthly Rent (BDT)
           </label>
           <input
@@ -144,13 +147,13 @@ export function SeatForm({
             min={1}
             value={monthlyRent}
             onChange={(e) => setMonthlyRent(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             required
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700">
+          <label className="block text-xs font-medium text-slate-700">
             Advance Deposit (BDT)
           </label>
           <input
@@ -158,47 +161,39 @@ export function SeatForm({
             min={0}
             value={advanceDeposit}
             onChange={(e) => setAdvanceDeposit(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="block text-xs font-medium text-neutral-700">
-            Image URL (https:// or /images/...)
-          </label>
-          <input
-            type="text"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder="https://..."
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-neutral-700">
-            Amenities (comma separated)
-          </label>
-          <input
-            type="text"
-            value={amenitiesText}
-            onChange={(e) => setAmenitiesText(e.target.value)}
-            placeholder="Study Desk, Locker, Window"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-          />
-        </div>
+      <ImageUploadField
+        label="Seat / Room Photo"
+        value={imageUrl}
+        onChange={setImageUrl}
+      />
+
+      <div>
+        <label className="block text-xs font-medium text-slate-700">
+          Amenities (comma separated)
+        </label>
+        <input
+          type="text"
+          value={amenitiesText}
+          onChange={(e) => setAmenitiesText(e.target.value)}
+          placeholder="Study Desk, Locker, Window"
+          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+        />
       </div>
 
       {initialSeat && ["available", "maintenance"].includes(initialSeat.status) ? (
         <div>
-          <label className="block text-xs font-medium text-neutral-700">
+          <label className="block text-xs font-medium text-slate-700">
             Availability Status
           </label>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as "available" | "maintenance")}
-            className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm sm:w-48"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-48"
           >
             <option value="available">Available</option>
             <option value="maintenance">Maintenance</option>
@@ -210,7 +205,7 @@ export function SeatForm({
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="rounded-md bg-[#0f766e] px-4 py-2 text-sm font-medium text-white hover:bg-[#115e59] disabled:opacity-50"
         >
           {submitting ? "Saving..." : initialSeat ? "Update Seat" : "Add Seat"}
         </button>
@@ -218,7 +213,7 @@ export function SeatForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </button>

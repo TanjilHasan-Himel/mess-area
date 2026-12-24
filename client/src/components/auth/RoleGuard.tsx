@@ -33,7 +33,7 @@ export function RoleGuard({
       user.role !== "admin" &&
       !pathname.startsWith("/onboarding")
     ) {
-      router.replace(`/onboarding/${user.role}`);
+      router.replace("/onboarding");
       return;
     }
 
@@ -52,7 +52,7 @@ export function RoleGuard({
     user.role !== "admin" &&
     !pathname.startsWith("/onboarding")
   ) {
-    return <LoadingState label="Redirecting to onboarding..." />;
+    return <LoadingState label="Redirecting to profile completion..." />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Download, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { Booking, Hostel, Seat } from "@/types";
 import { RoleGuard } from "@/components/auth/RoleGuard";
@@ -22,6 +23,11 @@ export default function ManagerDashboardPage() {
   const [showSeatForm, setShowSeatForm] = useState(false);
   const [editingSeat, setEditingSeat] = useState<Seat | null>(null);
   const [savingSeat, setSavingSeat] = useState(false);
+  const [selectedStudentBooking, setSelectedStudentBooking] =
+    useState<Booking | null>(null);
+  const [reportMonth, setReportMonth] = useState(() =>
+    new Date().toISOString().slice(0, 7)
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -42,7 +48,9 @@ export default function ManagerDashboardPage() {
       setSummary(statsRes.summary || {});
       setChart(statsRes.chart || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load manager data");
+      setError(
+        err instanceof Error ? err.message : "Failed to load manager data"
+      );
     } finally {
       setLoading(false);
     }
@@ -103,15 +111,40 @@ export default function ManagerDashboardPage() {
     }
   };
 
+  const handleDownloadMonthlyCsv = async () => {
+    try {
+      const token = localStorage.getItem("ma_token");
+      const res = await fetch(
+        `/api/bookings/manager/report?month=${encodeURIComponent(reportMonth)}`,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          credentials: "include",
+        }
+      );
+      if (!res.ok) throw new Error("Failed to download monthly report");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `messarea-report-${reportMonth}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Report download failed");
+    }
+  };
+
   return (
     <RoleGuard allowedRoles={["manager"]}>
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-neutral-950">
+            <h1 className="text-2xl font-bold tracking-tight text-[#141413]">
               Hostel Manager Workspace
             </h1>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-slate-600">
               {hostel
                 ? `${hostel.name} · ${hostel.area}, ${hostel.city}`
                 : "Manage your seats and incoming student bookings."}
@@ -119,7 +152,7 @@ export default function ManagerDashboardPage() {
           </div>
           {hostel ? (
             <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+              className={`rounded px-3 py-1 text-xs font-semibold capitalize ${
                 hostel.verification_status === "verified"
                   ? "bg-emerald-100 text-emerald-800"
                   : hostel.verification_status === "rejected"
@@ -133,7 +166,7 @@ export default function ManagerDashboardPage() {
         </div>
 
         {hostel?.verification_status === "pending" ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
             Your hostel is pending admin verification. You can add seats now,
             and they will go live as soon as an admin verifies your hostel.
           </div>
@@ -147,34 +180,41 @@ export default function ManagerDashboardPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatsCard label="Total Seats" value={summary.total_seats ?? 0} />
-              <StatsCard label="Available Seats" value={summary.available_seats ?? 0} />
-              <StatsCard label="Awaiting Approval" value={summary.awaiting_approval ?? 0} />
+              <StatsCard
+                label="Available Seats"
+                value={summary.available_seats ?? 0}
+              />
+              <StatsCard
+                label="Awaiting Approval"
+                value={summary.awaiting_approval ?? 0}
+              />
               <StatsCard
                 label="Verified Revenue"
-                value={`BDT ${Number(summary.verified_revenue || 0).toLocaleString()}`}
+                value={`৳${Number(summary.verified_revenue || 0).toLocaleString()}`}
               />
             </div>
 
             <StatusChart title="Seat Occupancy Breakdown" items={chart} />
 
+            {/* Seats CRUD */}
             <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-neutral-950">My Seats</h2>
+                <h2 className="text-lg font-bold text-[#141413]">My Seats</h2>
                 <button
                   type="button"
                   onClick={() => {
                     setEditingSeat(null);
                     setShowSeatForm((prev) => !prev);
                   }}
-                  className="rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-neutral-800"
+                  className="rounded-md bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#115e59]"
                 >
                   {showSeatForm ? "Close Form" : "+ Add Seat"}
                 </button>
               </div>
 
               {showSeatForm ? (
-                <div className="rounded-xl border border-neutral-200 bg-white p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-neutral-900">
+                <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-[#141413]">
                     {editingSeat ? "Edit Seat" : "Create New Seat"}
                   </h3>
                   <SeatForm
@@ -195,34 +235,38 @@ export default function ManagerDashboardPage() {
                   description="Add seats so students can browse and book them."
                 />
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+                    <thead className="border-b border-slate-200 bg-[#f6f6f4] text-slate-600">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Room &amp; Seat</th>
+                        <th className="px-4 py-3 font-semibold">
+                          Room &amp; Seat
+                        </th>
                         <th className="px-4 py-3 font-semibold">Type</th>
-                        <th className="px-4 py-3 font-semibold">Rent / Deposit</th>
+                        <th className="px-4 py-3 font-semibold">
+                          Rent / Deposit
+                        </th>
                         <th className="px-4 py-3 font-semibold">Status</th>
                         <th className="px-4 py-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                    <tbody className="divide-y divide-slate-100">
                       {seats.map((seat) => (
                         <tr key={seat.id}>
-                          <td className="px-4 py-3 font-medium text-neutral-900">
-                            Rm {seat.room_no} &middot; {seat.seat_label}
+                          <td className="px-4 py-3 font-mono font-medium text-[#141413]">
+                            Room {seat.room_no} &middot; {seat.seat_label}
                           </td>
-                          <td className="px-4 py-3 text-neutral-600">
+                          <td className="px-4 py-3 text-slate-600">
                             {formatRoomType(seat.room_type)}
                           </td>
-                          <td className="px-4 py-3">
-                            BDT {Number(seat.monthly_rent).toLocaleString()} /{" "}
-                            <span className="text-neutral-500">
-                              +{Number(seat.advance_deposit).toLocaleString()}
+                          <td className="px-4 py-3 tabular-nums">
+                            ৳{Number(seat.monthly_rent).toLocaleString()} /{" "}
+                            <span className="text-slate-500">
+                              +৳{Number(seat.advance_deposit).toLocaleString()}
                             </span>
                           </td>
                           <td className="px-4 py-3 capitalize">
-                            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-medium text-neutral-800">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
                               {seat.status}
                             </span>
                           </td>
@@ -234,7 +278,7 @@ export default function ManagerDashboardPage() {
                                   setEditingSeat(seat);
                                   setShowSeatForm(true);
                                 }}
-                                className="rounded border border-neutral-300 px-2.5 py-1 font-medium text-neutral-800 hover:bg-neutral-50"
+                                className="rounded border border-slate-300 px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50"
                               >
                                 Edit
                               </button>
@@ -256,19 +300,40 @@ export default function ManagerDashboardPage() {
               )}
             </section>
 
+            {/* Incoming Student Bookings + Monthly CSV Export */}
             <section className="space-y-3">
-              <h2 className="text-lg font-bold text-neutral-950">
-                Incoming Student Bookings
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-[#141413]">
+                  Incoming Student Bookings
+                </h2>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="month"
+                    value={reportMonth}
+                    onChange={(e) => setReportMonth(e.target.value)}
+                    aria-label="Report month"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-2.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDownloadMonthlyCsv}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#0f766e]" />
+                    Monthly CSV
+                  </button>
+                </div>
+              </div>
+
               {bookings.length === 0 ? (
                 <EmptyState
                   title="No bookings yet"
-                  description="Paid student bookings for your hostel will appear here."
+                  description="Student bookings for your hostel will appear here."
                 />
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+                    <thead className="border-b border-slate-200 bg-[#f6f6f4] text-slate-600">
                       <tr>
                         <th className="px-4 py-3 font-semibold">Student</th>
                         <th className="px-4 py-3 font-semibold">Seat</th>
@@ -277,43 +342,54 @@ export default function ManagerDashboardPage() {
                         <th className="px-4 py-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                    <tbody className="divide-y divide-slate-100">
                       {bookings.map((b) => (
                         <tr key={b.id}>
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-neutral-900">
+                            <p className="font-semibold text-[#141413]">
                               {b.student_name}
                             </p>
-                            <p className="text-neutral-500">
+                            <p className="text-slate-500">
                               {b.student_mobile || b.student_email}
                               {b.institution ? ` · ${b.institution}` : ""}
                             </p>
                           </td>
-                          <td className="px-4 py-3">
-                            Rm {b.room_no} &middot; {b.seat_label}
+                          <td className="px-4 py-3 font-mono">
+                            Room {b.room_no} &middot; {b.seat_label}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 tabular-nums">
                             {String(b.move_in_date).slice(0, 10)}
                           </td>
                           <td className="px-4 py-3 capitalize">
-                            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-medium">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium">
                               {b.status} ({b.payment_status})
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedStudentBooking(b)}
+                                className="rounded border border-slate-300 px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50"
+                              >
+                                Student Info
+                              </button>
                               {b.status === "paid" ? (
                                 <>
                                   <button
                                     type="button"
-                                    onClick={() => handleBookingStatus(b.id, "approved")}
-                                    className="rounded bg-teal-700 px-2.5 py-1 font-medium text-white hover:bg-teal-800"
+                                    onClick={() =>
+                                      handleBookingStatus(b.id, "approved")
+                                    }
+                                    className="rounded bg-[#0f766e] px-2.5 py-1 font-medium text-white hover:bg-[#115e59]"
                                   >
                                     Approve
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => handleBookingStatus(b.id, "rejected")}
+                                    onClick={() =>
+                                      handleBookingStatus(b.id, "rejected")
+                                    }
                                     className="rounded border border-red-200 px-2.5 py-1 font-medium text-red-700 hover:bg-red-50"
                                   >
                                     Reject
@@ -323,8 +399,10 @@ export default function ManagerDashboardPage() {
                               {b.status === "approved" ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleBookingStatus(b.id, "completed")}
-                                  className="rounded border border-neutral-300 px-2.5 py-1 font-medium text-neutral-800 hover:bg-neutral-50"
+                                  onClick={() =>
+                                    handleBookingStatus(b.id, "completed")
+                                  }
+                                  className="rounded border border-slate-300 px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50"
                                 >
                                   Mark Completed
                                 </button>
@@ -340,6 +418,86 @@ export default function ManagerDashboardPage() {
             </section>
           </>
         )}
+
+        {/* Student Verification Info Modal */}
+        {selectedStudentBooking ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 className="text-base font-bold text-[#141413]">
+                  Student Booking &amp; Verification Form
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStudentBooking(null)}
+                  className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div>
+                  <p className="text-slate-500">Student Name</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.student_name}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Mobile &amp; Email</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.student_mobile || "N/A"} &middot;{" "}
+                    {selectedStudentBooking.student_email}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Institution</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.institution || "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Guardian Mobile</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.guardian_mobile || "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Father&apos;s Name</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.father_name || "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-slate-500">Mother&apos;s Name</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.mother_name || "N/A"}
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-slate-500">Present Address</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.present_address || "N/A"}
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-slate-500">Permanent Address</p>
+                  <p className="font-semibold text-[#141413]">
+                    {selectedStudentBooking.permanent_address || "N/A"}
+                  </p>
+                </div>
+                {selectedStudentBooking.student_note ? (
+                  <div className="sm:col-span-2">
+                    <p className="text-slate-500">Student Note</p>
+                    <p className="rounded bg-[#f6f6f4] p-2 text-[#141413]">
+                      {selectedStudentBooking.student_note}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </RoleGuard>
   );

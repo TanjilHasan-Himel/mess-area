@@ -1,95 +1,116 @@
 "use client";
 
 import Link from "next/link";
-import { MapPin, Clock } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Seat } from "@/types";
-import { formatRoomType, resolveSafeImageUrl, FALLBACK_ROOM_IMAGE } from "@/lib/imageUrl";
+import {
+  FALLBACK_ROOM_IMAGE,
+  formatRoomType,
+  resolveSafeImageUrl,
+} from "@/lib/imageUrl";
 
-export function SeatCard({ seat }: { seat: Seat }) {
+export function SeatCard({
+  seat,
+  isFavorited = false,
+  onToggleFavorite,
+}: {
+  seat: Seat;
+  isFavorited?: boolean;
+  onToggleFavorite?: (seatId: string) => void;
+}) {
   const imageSrc = resolveSafeImageUrl(seat.image_url || seat.hostel_image_url);
+  const isAvailable = seat.status === "available" && !seat.has_active_hold;
 
-  const statusBadge = () => {
-    if (seat.has_active_hold && seat.status === "available") {
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
-          <Clock className="h-3 w-3" /> In Checkout
-        </span>
-      );
-    }
-    const styles: Record<string, string> = {
-      available: "bg-emerald-100 text-emerald-800",
-      reserved: "bg-amber-100 text-amber-800",
-      occupied: "bg-neutral-200 text-neutral-800",
-      maintenance: "bg-red-100 text-red-800",
-    };
-    return (
-      <span
-        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${
-          styles[seat.status] || "bg-neutral-100 text-neutral-700"
-        }`}
-      >
-        {seat.status}
-      </span>
-    );
-  };
+  const statusLabel = seat.has_active_hold && seat.status === "available"
+    ? "In Checkout"
+    : seat.status === "available"
+    ? "Available"
+    : seat.status.charAt(0).toUpperCase() + seat.status.slice(1);
+
+  const genderLabel =
+    seat.gender_type === "male"
+      ? "Male"
+      : seat.gender_type === "female"
+      ? "Female"
+      : "Co-ed";
 
   return (
-    <Link
-      href={`/seats/${seat.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-colors hover:border-neutral-400"
-    >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100">
-        <img
-          src={imageSrc}
-          alt={`${seat.hostel_name || "Mess"} - ${seat.seat_label}`}
-          onError={(e) => {
-            e.currentTarget.src = FALLBACK_ROOM_IMAGE;
-          }}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-        />
-        <div className="absolute left-3 top-3 flex gap-1.5">{statusBadge()}</div>
-        {seat.gender_type ? (
-          <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-medium capitalize text-neutral-800">
-            {seat.gender_type}
-          </span>
+    <div className="group relative flex h-full flex-col">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-slate-100">
+        <Link href={`/seats/${seat.id}`} className="block h-full w-full">
+          <img
+            src={imageSrc}
+            alt={`${seat.hostel_name || "Hostel"} - ${seat.seat_label}`}
+            onError={(e) => {
+              e.currentTarget.src = FALLBACK_ROOM_IMAGE;
+            }}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </Link>
+
+        <span
+          className={`pointer-events-none absolute left-2.5 top-2.5 rounded px-2 py-0.5 text-[11px] font-semibold tracking-wide ${
+            isAvailable
+              ? "bg-white/95 text-[#0f766e]"
+              : "bg-[#141413]/85 text-white"
+          }`}
+        >
+          {statusLabel}
+        </span>
+
+        {onToggleFavorite ? (
+          <button
+            type="button"
+            aria-label={isFavorited ? "Remove from favorites" : "Save to favorites"}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onToggleFavorite(seat.id);
+            }}
+            className="absolute right-2.5 top-2.5 rounded-full bg-white/90 p-1.5 text-slate-700 transition-colors hover:bg-white"
+          >
+            <Heart
+              className={`h-4 w-4 ${
+                isFavorited ? "fill-rose-600 text-rose-600" : "text-slate-700"
+              }`}
+            />
+          </button>
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-4">
-        <div>
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="line-clamp-1 text-base font-semibold text-neutral-950">
-              {seat.hostel_name || "Verified Hostel"}
-            </h3>
-            <span className="shrink-0 text-xs font-medium text-neutral-500">
-              Rm {seat.room_no}
+      <Link href={`/seats/${seat.id}`} className="mt-3 flex flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="line-clamp-1 text-[15px] font-semibold text-[#141413] group-hover:underline">
+            {seat.hostel_name || "Verified Hostel"}
+          </h3>
+          {seat.gender_type ? (
+            <span className="shrink-0 text-xs font-medium text-slate-500">
+              {genderLabel}
             </span>
-          </div>
-
-          <p className="mt-1 flex items-center gap-1 text-xs text-neutral-600">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-            <span className="line-clamp-1">
-              {seat.area}, {seat.city}
-            </span>
-          </p>
-
-          <p className="mt-2 text-xs text-neutral-700">
-            {seat.seat_label} &middot; {formatRoomType(seat.room_type)}
-          </p>
+          ) : null}
         </div>
 
-        <div className="mt-4 flex items-baseline justify-between border-t border-neutral-100 pt-3">
-          <div>
-            <span className="text-base font-bold text-neutral-950">
-              BDT {Number(seat.monthly_rent).toLocaleString()}
+        <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">
+          {seat.area}, {seat.city}
+        </p>
+
+        <p className="mt-0.5 line-clamp-1 font-mono text-xs text-slate-500">
+          Room {seat.room_no} &middot; {seat.seat_label} &middot;{" "}
+          {formatRoomType(seat.room_type)}
+        </p>
+
+        <div className="mt-auto flex items-baseline justify-between pt-2.5">
+          <p className="text-[15px] text-[#141413] tabular-nums">
+            <span className="font-bold">
+              &#2547;{Number(seat.monthly_rent).toLocaleString()}
             </span>
-            <span className="text-xs text-neutral-500"> / month</span>
-          </div>
-          <span className="text-xs font-semibold text-teal-700 group-hover:underline">
-            View &amp; Book &rarr;
+            <span className="text-xs font-normal text-slate-500"> / month</span>
+          </p>
+          <span className="text-xs font-semibold text-[#0f766e]">
+            Details &rarr;
           </span>
         </div>
-      </div>
-    </Link>
+      </Link>
+    </div>
   );
 }

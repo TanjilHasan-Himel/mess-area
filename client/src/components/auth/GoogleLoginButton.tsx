@@ -19,8 +19,8 @@ function InnerGoogleButton({
   const [error, setError] = useState("");
 
   return (
-    <div className="space-y-2">
-      <div className="flex justify-center">
+    <div className="w-full space-y-2 overflow-hidden">
+      <div className="flex w-full justify-center">
         <GoogleLogin
           onSuccess={async (res) => {
             if (!res.credential) return;
@@ -41,8 +41,10 @@ function InnerGoogleButton({
               );
             }
           }}
-          onError={() => setError("Google sign-in popup was cancelled or failed")}
-          width="320"
+          onError={() =>
+            setError("Google sign-in popup was cancelled or failed")
+          }
+          width="260"
         />
       </div>
       {error ? (
@@ -61,7 +63,7 @@ export function GoogleLoginButton({
 }) {
   if (!GOOGLE_CLIENT_ID) {
     return (
-      <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-center text-xs text-neutral-500">
+      <div className="rounded-md border border-slate-200 bg-[#f6f6f4] px-3 py-2 text-center text-xs text-slate-500">
         Google Sign-In activates once <code>NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> is set.
       </div>
     );

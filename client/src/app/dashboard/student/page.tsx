@@ -4,7 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Booking, Seat } from "@/types";
+import {
+  Booking,
+  NotificationItem,
+  Seat,
+  StudentPaymentRecord,
+} from "@/types";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatCard } from "@/components/seats/SeatCard";
@@ -13,13 +18,27 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 
+type HistoryTab = "notifications" | "payments" | "past" | "favorites";
+
 export default function StudentDashboardPage() {
   const { user } = useAuth();
   const [summary, setSummary] = useState<Record<string, number | string>>({});
   const [chart, setChart] = useState<{ status: string; count: number }[]>([]);
   const [nearby, setNearby] = useState<Seat[]>([]);
-  const [location, setLocation] = useState<{ city: string; area: string } | null>(null);
+  const [location, setLocation] = useState<{ city: string; area: string } | null>(
+    null
+  );
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [favorites, setFavorites] = useState<Seat[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [historyNotifications, setHistoryNotifications] = useState<
+    NotificationItem[]
+  >([]);
+  const [historyPayments, setHistoryPayments] = useState<
+    StudentPaymentRecord[]
+  >([]);
+  const [pastHostels, setPastHostels] = useState<Booking[]>([]);
+  const [activeTab, setActiveTab] = useState<HistoryTab>("notifications");
   const [selectedReceipt, setSelectedReceipt] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,21 +48,35 @@ export default function StudentDashboardPage() {
     setLoading(true);
     setError("");
     try {
-      const [statsRes, nearbyRes, bookingsRes] = await Promise.all([
-        apiFetch<{
-          summary: Record<string, number | string>;
-          chart: { status: string; count: number }[];
-        }>("/stats/dashboard"),
-        apiFetch<{ seats: Seat[]; location: { city: string; area: string } | null }>(
-          "/seats/nearby"
-        ),
-        apiFetch<{ bookings: Booking[] }>("/bookings/mine"),
-      ]);
+      const [statsRes, nearbyRes, bookingsRes, historyRes, favRes] =
+        await Promise.all([
+          apiFetch<{
+            summary: Record<string, number | string>;
+            chart: { status: string; count: number }[];
+          }>("/stats/dashboard"),
+          apiFetch<{
+            seats: Seat[];
+            location: { city: string; area: string } | null;
+          }>("/seats/nearby"),
+          apiFetch<{ bookings: Booking[] }>("/bookings/mine"),
+          apiFetch<{
+            notifications: NotificationItem[];
+            payments: StudentPaymentRecord[];
+            pastHostels: Booking[];
+          }>("/student/history"),
+          apiFetch<{ favorites: Seat[]; favoriteIds: string[] }>("/favorites"),
+        ]);
+
       setSummary(statsRes.summary || {});
       setChart(statsRes.chart || []);
       setNearby(nearbyRes.seats || []);
       setLocation(nearbyRes.location);
       setBookings(bookingsRes.bookings || []);
+      setHistoryNotifications(historyRes.notifications || []);
+      setHistoryPayments(historyRes.payments || []);
+      setPastHostels(historyRes.pastHostels || []);
+      setFavorites(favRes.favorites || []);
+      setFavoriteIds(new Set(favRes.favoriteIds || []));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard");
     } finally {
@@ -54,6 +87,28 @@ export default function StudentDashboardPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleToggleFavorite = async (seatId: string) => {
+    try {
+      const res = await apiFetch<{ favorited: boolean }>(
+        `/favorites/${seatId}/toggle`,
+        { method: "POST" }
+      );
+      setFavoriteIds((prev) => {
+        const next = new Set(prev);
+        if (res.favorited) next.add(seatId);
+        else next.delete(seatId);
+        return next;
+      });
+      if (!res.favorited) {
+        setFavorites((prev) => prev.filter((s) => s.id !== seatId));
+      } else {
+        loadData();
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const handlePayNow = async (bookingId: string) => {
     setActionBusy(bookingId);
@@ -93,15 +148,47 @@ export default function StudentDashboardPage() {
     }
   };
 
+  const handleMarkNotificationRead = async (id: string) => {
+    await apiFetch(`/notifications/${id}/read`, { method: "PATCH" });
+    setHistoryNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+    );
+  };
+
+  const openPaymentReceipt = (p: StudentPaymentRecord) => {
+    setSelectedReceipt({
+      id: p.booking_id,
+      student_id: user?.id || "",
+      hostel_id: "",
+      seat_id: "",
+      move_in_date: p.move_in_date,
+      monthly_rent_snapshot: p.amount,
+      booking_amount: p.booking_amount,
+      status: p.booking_status as Booking["status"],
+      payment_status: p.payment_status as Booking["payment_status"],
+      hold_expires_at: null,
+      student_note: null,
+      manager_note: null,
+      created_at: p.created_at,
+      hostel_name: p.hostel_name,
+      room_no: p.room_no,
+      seat_label: p.seat_label,
+      room_type: p.room_type,
+      tran_id: p.tran_id,
+      val_id: p.val_id,
+    });
+  };
+
   return (
     <RoleGuard allowedRoles={["student"]}>
       <div className="space-y-8">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-950">
+          <h1 className="text-2xl font-bold tracking-tight text-[#141413]">
             Student Dashboard
           </h1>
-          <p className="text-sm text-neutral-600">
-            Track your seat bookings, receipts, and verified hostels near you.
+          <p className="text-sm text-slate-600">
+            Nearby verified seats, booking confirmations, receipts, and stay
+            history.
           </p>
         </div>
 
@@ -112,31 +199,42 @@ export default function StudentDashboardPage() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatsCard label="Total Bookings" value={summary.total_bookings ?? 0} />
-              <StatsCard label="Pending Payment" value={summary.pending_bookings ?? 0} />
-              <StatsCard label="Active / Approved" value={summary.active_bookings ?? 0} />
+              <StatsCard
+                label="Total Bookings"
+                value={summary.total_bookings ?? 0}
+              />
+              <StatsCard
+                label="Pending Payment"
+                value={summary.pending_bookings ?? 0}
+              />
+              <StatsCard
+                label="Active / Approved"
+                value={summary.active_bookings ?? 0}
+              />
               <StatsCard
                 label="Total Paid (BDT)"
-                value={`BDT ${Number(summary.total_spent || 0).toLocaleString()}`}
+                value={`৳${Number(summary.total_spent || 0).toLocaleString()}`}
               />
             </div>
 
             <StatusChart title="Booking Status Breakdown" items={chart} />
 
+            {/* Near Your Location */}
             <section>
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-neutral-950">
+                  <h2 className="text-lg font-bold text-[#141413]">
                     Near Your Location
                     {location ? ` (${location.area}, ${location.city})` : ""}
                   </h2>
-                  <p className="text-xs text-neutral-600">
-                    Available verified seats ranked by your city and area.
+                  <p className="text-xs text-slate-600">
+                    Available verified seats matched to your preferred city and
+                    area.
                   </p>
                 </div>
                 <Link
                   href="/seats"
-                  className="text-xs font-semibold text-teal-700 hover:underline"
+                  className="text-xs font-semibold text-[#0f766e] hover:underline"
                 >
                   Search all &rarr;
                 </Link>
@@ -145,12 +243,12 @@ export default function StudentDashboardPage() {
               {nearby.length === 0 ? (
                 <div className="mt-4">
                   <EmptyState
-                    title="No nearby seats matched yet"
-                    description="Browse all verified cities and areas to find a seat."
+                    title="No nearby seats available right now"
+                    description="Explore all verified cities and areas to find a seat."
                     action={
                       <Link
                         href="/seats"
-                        className="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white"
+                        className="rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white"
                       >
                         Browse All Seats
                       </Link>
@@ -158,31 +256,39 @@ export default function StudentDashboardPage() {
                   />
                 </div>
               ) : (
-                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                   {nearby.map((seat) => (
-                    <SeatCard key={seat.id} seat={seat} />
+                    <SeatCard
+                      key={seat.id}
+                      seat={seat}
+                      isFavorited={favoriteIds.has(seat.id)}
+                      onToggleFavorite={handleToggleFavorite}
+                    />
                   ))}
                 </div>
               )}
             </section>
 
+            {/* Current & Active Bookings */}
             <section>
-              <h2 className="text-lg font-bold text-neutral-950">
-                My Booking History
+              <h2 className="text-lg font-bold text-[#141413]">
+                My Seat Bookings
               </h2>
               {bookings.length === 0 ? (
                 <div className="mt-3">
                   <EmptyState
                     title="No bookings yet"
-                    description="Explore verified seats and book your first spot."
+                    description="Browse verified seats and book your spot."
                   />
                 </div>
               ) : (
-                <div className="mt-3 overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+                    <thead className="border-b border-slate-200 bg-[#f6f6f4] text-slate-600">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Hostel &amp; Seat</th>
+                        <th className="px-4 py-3 font-semibold">
+                          Hostel &amp; Seat
+                        </th>
                         <th className="px-4 py-3 font-semibold">Move-in</th>
                         <th className="px-4 py-3 font-semibold">Amount</th>
                         <th className="px-4 py-3 font-semibold">Status</th>
@@ -190,36 +296,36 @@ export default function StudentDashboardPage() {
                         <th className="px-4 py-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-100">
+                    <tbody className="divide-y divide-slate-100">
                       {bookings.map((b) => (
                         <tr key={b.id}>
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-neutral-900">
+                            <p className="font-semibold text-[#141413]">
                               {b.hostel_name}
                             </p>
-                            <p className="text-neutral-500">
-                              Rm {b.room_no} &middot; {b.seat_label}
+                            <p className="font-mono text-slate-500">
+                              Room {b.room_no} &middot; {b.seat_label}
                             </p>
                           </td>
-                          <td className="px-4 py-3 text-neutral-700">
+                          <td className="px-4 py-3 text-slate-700 tabular-nums">
                             {String(b.move_in_date).slice(0, 10)}
                           </td>
-                          <td className="px-4 py-3 font-semibold text-neutral-900">
-                            BDT {Number(b.booking_amount).toLocaleString()}
+                          <td className="px-4 py-3 font-semibold text-[#141413] tabular-nums">
+                            ৳{Number(b.booking_amount).toLocaleString()}
                           </td>
                           <td className="px-4 py-3 capitalize">
-                            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-medium text-neutral-800">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-800">
                               {b.status}
                             </span>
                           </td>
                           <td className="px-4 py-3 capitalize">
                             <span
-                              className={`rounded-full px-2.5 py-0.5 font-medium ${
+                              className={`rounded px-2 py-0.5 font-medium ${
                                 b.payment_status === "paid"
                                   ? "bg-emerald-100 text-emerald-800"
                                   : b.payment_status === "refund_pending"
                                   ? "bg-amber-100 text-amber-800"
-                                  : "bg-neutral-100 text-neutral-700"
+                                  : "bg-slate-100 text-slate-700"
                               }`}
                             >
                               {b.payment_status.replace("_", " ")}
@@ -227,13 +333,14 @@ export default function StudentDashboardPage() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-2">
-                              {b.status === "pending" && b.payment_status !== "paid" ? (
+                              {b.status === "pending" &&
+                              b.payment_status !== "paid" ? (
                                 <>
                                   <button
                                     type="button"
                                     disabled={actionBusy === b.id}
                                     onClick={() => handlePayNow(b.id)}
-                                    className="rounded bg-teal-700 px-2.5 py-1 font-medium text-white hover:bg-teal-800"
+                                    className="rounded bg-[#0f766e] px-2.5 py-1 font-medium text-white hover:bg-[#115e59]"
                                   >
                                     Pay Now
                                   </button>
@@ -241,7 +348,7 @@ export default function StudentDashboardPage() {
                                     type="button"
                                     disabled={actionBusy === b.id}
                                     onClick={() => handleCancel(b.id)}
-                                    className="rounded border border-neutral-300 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-50"
+                                    className="rounded border border-slate-300 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
                                   >
                                     Cancel
                                   </button>
@@ -262,7 +369,7 @@ export default function StudentDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedReceipt(b)}
-                                  className="rounded border border-neutral-300 px-2.5 py-1 font-medium text-neutral-800 hover:bg-neutral-50"
+                                  className="rounded border border-slate-300 px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50"
                                 >
                                   Receipt
                                 </button>
@@ -275,6 +382,215 @@ export default function StudentDashboardPage() {
                   </table>
                 </div>
               )}
+            </section>
+
+            {/* Unified Activity & History Tabs */}
+            <section className="rounded-lg border border-slate-200 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <h2 className="text-lg font-bold text-[#141413]">
+                  Activity &amp; History
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ["notifications", `Notifications (${historyNotifications.filter((n) => !n.is_read).length})`],
+                      ["payments", `Payments (${historyPayments.length})`],
+                      ["past", `Past Hostels (${pastHostels.length})`],
+                      ["favorites", `Saved Seats (${favorites.length})`],
+                    ] as [HistoryTab, string][]
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveTab(key)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        activeTab === key
+                          ? "bg-[#141413] text-white"
+                          : "bg-[#f6f6f4] text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4">
+                {activeTab === "notifications" ? (
+                  historyNotifications.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-slate-500">
+                      No notifications yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {historyNotifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-xs ${
+                            n.is_read
+                              ? "border-slate-200 bg-white"
+                              : "border-teal-200 bg-teal-50/40"
+                          }`}
+                        >
+                          <div>
+                            <p className="font-semibold text-[#141413]">
+                              {n.title}
+                            </p>
+                            <p className="mt-0.5 text-slate-600">{n.message}</p>
+                            <p className="mt-1 text-[11px] text-slate-400">
+                              {new Date(n.created_at).toLocaleString()}
+                            </p>
+                          </div>
+                          {!n.is_read ? (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkNotificationRead(n.id)}
+                              className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium"
+                            >
+                              Mark read
+                            </button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : null}
+
+                {activeTab === "payments" ? (
+                  historyPayments.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-slate-500">
+                      No payment transactions recorded yet.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-slate-200 text-slate-500">
+                          <tr>
+                            <th className="py-2 pr-3 font-semibold">Date</th>
+                            <th className="py-2 pr-3 font-semibold">Tran ID</th>
+                            <th className="py-2 pr-3 font-semibold">
+                              Hostel &amp; Seat
+                            </th>
+                            <th className="py-2 pr-3 font-semibold">Amount</th>
+                            <th className="py-2 pr-3 font-semibold">Status</th>
+                            <th className="py-2 font-semibold">Receipt</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {historyPayments.map((p) => (
+                            <tr key={p.id}>
+                              <td className="py-2.5 pr-3 tabular-nums text-slate-600">
+                                {new Date(p.created_at)
+                                  .toISOString()
+                                  .slice(0, 10)}
+                              </td>
+                              <td className="py-2.5 pr-3 font-mono font-medium text-[#141413]">
+                                {p.tran_id}
+                              </td>
+                              <td className="py-2.5 pr-3">
+                                {p.hostel_name} &middot; Rm {p.room_no}
+                              </td>
+                              <td className="py-2.5 pr-3 font-semibold tabular-nums">
+                                ৳{Number(p.amount).toLocaleString()}
+                              </td>
+                              <td className="py-2.5 pr-3 capitalize">
+                                <span
+                                  className={`rounded px-2 py-0.5 font-medium ${
+                                    p.status === "verified"
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : p.status === "refund_pending"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-slate-100 text-slate-700"
+                                  }`}
+                                >
+                                  {p.status.replace("_", " ")}
+                                </span>
+                              </td>
+                              <td className="py-2.5">
+                                {p.status === "verified" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openPaymentReceipt(p)}
+                                    className="font-semibold text-[#0f766e] hover:underline"
+                                  >
+                                    Print
+                                  </button>
+                                ) : (
+                                  <span className="text-slate-400">&mdash;</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )
+                ) : null}
+
+                {activeTab === "past" ? (
+                  pastHostels.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-slate-500">
+                      No completed or past hostel stays yet.
+                    </p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {pastHostels.map((stay) => (
+                        <div
+                          key={stay.id}
+                          className="flex items-center justify-between gap-3 rounded-md border border-slate-200 p-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#141413]">
+                              {stay.hostel_name}
+                            </p>
+                            <p className="text-slate-500">
+                              {stay.area}, {stay.city} &middot; Room{" "}
+                              {stay.room_no} ({stay.seat_label})
+                            </p>
+                            <p className="mt-1 tabular-nums text-slate-600">
+                              Move-in: {String(stay.move_in_date).slice(0, 10)}
+                              {stay.move_out_date
+                                ? ` · Move-out: ${String(stay.move_out_date).slice(0, 10)}`
+                                : ""}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium capitalize text-slate-700">
+                              {stay.status}
+                            </span>
+                            <Link
+                              href={`/seats/${stay.seat_id}`}
+                              className="mt-2 block font-semibold text-[#0f766e] hover:underline"
+                            >
+                              View Seat
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : null}
+
+                {activeTab === "favorites" ? (
+                  favorites.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-slate-500">
+                      No saved seats yet. Click the heart icon on any seat card
+                      to save it here.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+                      {favorites.map((seat) => (
+                        <SeatCard
+                          key={seat.id}
+                          seat={seat}
+                          isFavorited
+                          onToggleFavorite={handleToggleFavorite}
+                        />
+                      ))}
+                    </div>
+                  )
+                ) : null}
+              </div>
             </section>
           </>
         )}

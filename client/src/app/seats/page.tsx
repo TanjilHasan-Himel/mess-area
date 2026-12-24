@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { Seat } from "@/types";
 import { SeatCard } from "@/components/seats/SeatCard";
 import { SeatFilterBar, SeatFilterState } from "@/components/seats/SeatFilterBar";
@@ -23,14 +25,33 @@ const DEFAULT_FILTERS: SeatFilterState = {
   sort: "newest",
 };
 
-export default function SeatsListingPage() {
-  const [filters, setFilters] = useState<SeatFilterState>(DEFAULT_FILTERS);
+function SeatsContent() {
+  const searchParams = useSearchParams();
+  const { user } = useAuth();
+
+  const [filters, setFilters] = useState<SeatFilterState>(() => ({
+    ...DEFAULT_FILTERS,
+    search: searchParams.get("search") || "",
+    city: searchParams.get("city") || "",
+    area: searchParams.get("area") || "",
+    gender: searchParams.get("gender") || "",
+    availableOnly: searchParams.get("availableOnly") === "true",
+  }));
+
   const [page, setPage] = useState(1);
   const [seats, setSeats] = useState<Seat[]>([]);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (user?.role !== "student") return;
+    apiFetch<{ favoriteIds: string[] }>("/favorites")
+      .then((res) => setFavoriteIds(new Set(res.favoriteIds || [])))
+      .catch(() => {});
+  }, [user]);
 
   const fetchSeats = useCallback(async () => {
     setLoading(true);
@@ -48,7 +69,7 @@ export default function SeatsListingPage() {
       if (filters.availableOnly) qs.set("availableOnly", "true");
       qs.set("sort", filters.sort);
       qs.set("page", String(page));
-      qs.set("limit", "9");
+      qs.set("limit", "12");
 
       const data = await apiFetch<{
         seats: Seat[];
@@ -75,68 +96,94 @@ export default function SeatsListingPage() {
     setPage(1);
   };
 
+  const handleToggleFavorite = async (seatId: string) => {
+    try {
+      const res = await apiFetch<{ favorited: boolean }>(
+        `/favorites/${seatId}/toggle`,
+        { method: "POST" }
+      );
+      setFavoriteIds((prev) => {
+        const next = new Set(prev);
+        if (res.favorited) next.add(seatId);
+        else next.delete(seatId);
+        return next;
+      });
+    } catch {
+      // ignore if unauthenticated
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold text-neutral-950">
-            Browse Verified Mess Seats
-          </h1>
-          <p className="text-sm text-neutral-600">
-            Server-side search, filters, sorting, and live availability.
-          </p>
-        </div>
-        <p className="text-xs font-medium text-neutral-500">
-          {total} {total === 1 ? "seat" : "seats"} matched
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-[#141413]">
+          Browse Verified Mess Seats
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Verified hostels and student mess seats filtered by area, rent, and room type.
         </p>
       </div>
 
       <SeatFilterBar
         filters={filters}
         onChange={handleFilterChange}
+        total={total}
         onReset={() => {
           setFilters(DEFAULT_FILTERS);
           setPage(1);
         }}
       />
 
-      <div className="mt-6">
-        {error ? <ErrorBanner message={error} onRetry={fetchSeats} /> : null}
+      {error ? <ErrorBanner message={error} onRetry={fetchSeats} /> : null}
 
-        {loading ? (
-          <LoadingState label="Searching verified hostels..." />
-        ) : seats.length === 0 ? (
-          <EmptyState
-            title="No matching seats found"
-            description="Try clearing some filters or searching another area."
-            action={
-              <button
-                type="button"
-                onClick={() => {
-                  setFilters(DEFAULT_FILTERS);
-                  setPage(1);
-                }}
-                className="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white"
-              >
-                Reset filters
-              </button>
-            }
+      {loading ? (
+        <LoadingState label="Finding verified seats..." />
+      ) : seats.length === 0 ? (
+        <EmptyState
+          title="No matching seats found"
+          description="Try clearing some filters or searching another area."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setFilters(DEFAULT_FILTERS);
+                setPage(1);
+              }}
+              className="rounded-md bg-[#0f766e] px-4 py-2 text-xs font-semibold text-white"
+            >
+              Reset filters
+            </button>
+          }
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {seats.map((seat) => (
+              <SeatCard
+                key={seat.id}
+                seat={seat}
+                isFavorited={favoriteIds.has(seat.id)}
+                onToggleFavorite={
+                  user?.role === "student" ? handleToggleFavorite : undefined
+                }
+              />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
           />
-        ) : (
-          <>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {seats.map((seat) => (
-                <SeatCard key={seat.id} seat={seat} />
-              ))}
-            </div>
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          </>
-        )}
-      </div>
+        </>
+      )}
     </div>
+  );
+}
+
+export default function SeatsListingPage() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading seats..." />}>
+      <SeatsContent />
+    </Suspense>
   );
 }
