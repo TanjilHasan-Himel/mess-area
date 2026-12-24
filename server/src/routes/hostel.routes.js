@@ -4,6 +4,7 @@ import { verifyManager } from "../middlewares/verifyRole.js";
 import { validate } from "../middlewares/validate.js";
 import { managerOnboardingSchema } from "../validators/onboarding.validator.js";
 import {
+  getLocations,
   getMyHostel,
   listVerifiedHostels,
   updateMyHostel,
@@ -12,6 +13,7 @@ import {
 const router = Router();
 
 router.get("/", listVerifiedHostels);
+router.get("/locations", getLocations);
 router.get("/mine", verifyJWT, verifyManager, getMyHostel);
 router.patch(
   "/mine",

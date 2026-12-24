@@ -1,5 +1,21 @@
 import { pool } from "../config/db.js";
 
+export const getLocations = async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT DISTINCT TRIM(city) AS city, TRIM(area) AS area
+       FROM hostels
+       WHERE verification_status = 'verified' AND is_active = TRUE
+       ORDER BY city ASC, area ASC`
+    );
+    const cities = [...new Set(rows.map((r) => r.city).filter(Boolean))];
+    const areas = [...new Set(rows.map((r) => r.area).filter(Boolean))];
+    return res.json({ cities, areas, pairs: rows });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const listVerifiedHostels = async (req, res, next) => {
   try {
     const { rows } = await pool.query(
