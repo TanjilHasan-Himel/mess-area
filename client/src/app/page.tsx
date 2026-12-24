@@ -87,9 +87,9 @@ export default function HomePage() {
   return (
     <div className="bg-white">
       {/* Category Strip + Pill Search Bar */}
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 pb-6 pt-5 sm:px-6">
-          <div className="flex items-center justify-center gap-6 overflow-x-auto pb-4">
+      <section className="border-b border-slate-100 bg-white">
+        <div className="mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pb-4">
             {CATEGORIES.map((cat) => {
               const Icon = cat.icon;
               const active = activeRoomType === cat.value;
@@ -98,13 +98,13 @@ export default function HomePage() {
                   key={cat.label}
                   type="button"
                   onClick={() => setActiveRoomType(cat.value)}
-                  className={`flex shrink-0 flex-col items-center gap-1.5 border-b-2 pb-2 text-xs font-medium transition-colors ${
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[#141413] text-[#141413]"
-                      : "border-transparent text-slate-500 hover:text-[#141413]"
+                      ? "bg-[#141413] text-white"
+                      : "bg-[#f6f6f4] text-slate-600 hover:text-[#141413]"
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-3.5 w-3.5" />
                   <span>{cat.label}</span>
                 </button>
               );

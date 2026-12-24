@@ -22,20 +22,17 @@ export function Header() {
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 h-16 border-b border-slate-200 bg-white">
+    <header className="no-print sticky top-0 z-40 h-[76px] bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex shrink-0 items-center">
           <img
             src="/images/messarea-logo.jpg"
             alt="messArea"
-            className="h-8 w-8 rounded-md object-cover"
+            className="h-14 w-14 object-contain mix-blend-multiply"
           />
-          <span className="text-lg font-bold tracking-tight text-[#141413]">
-            messArea
-          </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-5 md:flex">
           <Link
             href="/seats"
             className={`text-sm font-medium ${
@@ -47,22 +44,17 @@ export function Header() {
             Explore Seats
           </Link>
           {user ? (
-            <Link
-              href={dashboardHref}
-              className={`text-sm font-medium ${
-                pathname.startsWith("/dashboard")
-                  ? "text-[#141413]"
-                  : "text-slate-600 hover:text-[#141413]"
-              }`}
-            >
-              Dashboard
-            </Link>
-          ) : null}
-        </nav>
-
-        <div className="hidden items-center gap-3 md:flex">
-          {user ? (
             <>
+              <Link
+                href={dashboardHref}
+                className={`text-sm font-medium ${
+                  pathname.startsWith("/dashboard")
+                    ? "text-[#141413]"
+                    : "text-slate-600 hover:text-[#141413]"
+                }`}
+              >
+                Dashboard
+              </Link>
               <NotificationBell />
               <Link
                 href={dashboardHref}

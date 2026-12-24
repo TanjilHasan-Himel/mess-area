@@ -7,15 +7,12 @@ export function Footer() {
         {/* Tier 1: Balanced 4-Column Sitemap */}
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="inline-flex items-center gap-2">
+            <Link href="/" className="inline-flex items-center">
               <img
                 src="/images/messarea-logo.jpg"
                 alt="messArea"
-                className="h-8 w-8 rounded-md object-cover"
+                className="h-14 w-14 object-contain mix-blend-multiply"
               />
-              <span className="text-base font-bold tracking-tight text-[#141413]">
-                messArea
-              </span>
             </Link>
             <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-600">
               Verified student mess and hostel seats across Bangladesh with
@@ -142,7 +139,7 @@ export function Footer() {
         </div>
 
         {/* Tier 2: Dedicated SSLCommerz Payment Trust Strip */}
-        <div className="mt-10 border-t border-slate-200 pt-7">
+        <div className="mt-8">
           <div className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-sm">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#0f766e]">
