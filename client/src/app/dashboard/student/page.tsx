@@ -12,6 +12,7 @@ import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatCard } from "@/components/seats/SeatCard";
 import { ReceiptModal } from "@/components/bookings/ReceiptModal";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { BdMobileInput } from "@/components/ui/BdMobileInput";
 import { DashboardSkeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -728,14 +729,11 @@ export default function StudentDashboardPage() {
                     <label className="block text-xs font-medium text-slate-700">
                       Mobile *
                     </label>
-                    <input
-                      type="tel"
+                    <BdMobileInput
                       value={profileForm.mobile}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, mobile: e.target.value })
+                      onChange={(val) =>
+                        setProfileForm({ ...profileForm, mobile: val })
                       }
-                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
                     />
                   </div>
                   <div>
@@ -874,17 +872,14 @@ export default function StudentDashboardPage() {
                     <label className="block text-xs font-medium text-slate-700">
                       Guardian Mobile *
                     </label>
-                    <input
-                      type="tel"
+                    <BdMobileInput
                       value={profileForm.guardianMobile}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setProfileForm({
                           ...profileForm,
-                          guardianMobile: e.target.value,
+                          guardianMobile: val,
                         })
                       }
-                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
                     />
                   </div>
                 </div>

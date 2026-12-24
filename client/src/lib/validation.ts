@@ -1,12 +1,62 @@
 import { z } from "zod";
 
+const TRUSTED_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "yahoo.com",
+  "ymail.com",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "icloud.com",
+  "me.com",
+  "proton.me",
+  "protonmail.com",
+]);
+
+export function isTrustedEmail(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@")[1] || "";
+  return (
+    TRUSTED_DOMAINS.has(domain) ||
+    domain.endsWith(".edu.bd") ||
+    domain.endsWith(".ac.bd")
+  );
+}
+
+export function normalizeBdMobile(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("880") && digits.length === 13) {
+    return digits.slice(2);
+  }
+  return digits.slice(0, 11);
+}
+
+export function isValidBdMobile(raw: string): boolean {
+  return /^01[3-9]\d{8}$/.test(normalizeBdMobile(raw));
+}
+
+export const bdMobileSchema = z
+  .string()
+  .trim()
+  .transform(normalizeBdMobile)
+  .refine(
+    (v) => /^01[3-9]\d{8}$/.test(v),
+    "Enter an exact 11-digit BD mobile (013–019XXXXXXXX)"
+  );
+
+export const trustedEmailSchema = z
+  .string()
+  .trim()
+  .email("Enter a valid email")
+  .refine(
+    isTrustedEmail,
+    "Use Gmail, Yahoo, Outlook, iCloud, Proton, or .edu.bd email"
+  );
+
 export const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required"),
-  email: z.string().trim().email("Enter a valid email"),
-  mobile: z
-    .string()
-    .trim()
-    .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a valid BD mobile (01XXXXXXXXX)"),
+  email: trustedEmailSchema,
+  mobile: bdMobileSchema,
   password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.enum(["student", "manager"]),
 });
@@ -31,31 +81,25 @@ export const studentOnboardingSchema = z.object({
   permanentAddress: z.string().trim().min(5, "Permanent address is required"),
   fatherName: z.string().trim().min(2, "Father name is required"),
   motherName: z.string().trim().min(2, "Mother name is required"),
-  guardianMobile: z
-    .string()
-    .trim()
-    .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a valid guardian mobile"),
+  guardianMobile: bdMobileSchema,
   gender: z.enum(["male", "female", "other"]),
 });
 
 export const managerOnboardingSchema = z.object({
   name: z.string().trim().min(3, "Mess/Hostel name is required"),
-  description: z.string().trim().max(1000).optional(),
+  description: z.string().trim().min(5, "Description is required").max(1000),
   imageUrl: z
     .string()
     .trim()
     .refine(
       (v) => v.startsWith("https://") || v.startsWith("/images/"),
-      "Image URL must start with https:// or /images/"
+      "Please upload a hostel cover photo"
     ),
   city: z.string().trim().min(2, "City is required"),
   area: z.string().trim().min(2, "Area is required"),
   address: z.string().trim().min(5, "Address is required"),
-  contactMobile: z
-    .string()
-    .trim()
-    .regex(/^(\+?88)?01[3-9]\d{8}$/, "Enter a valid mobile number"),
-  contactEmail: z.string().trim().email("Valid contact email is required"),
+  contactMobile: bdMobileSchema,
+  contactEmail: trustedEmailSchema,
   genderType: z.enum(["male", "female", "coed"]),
   totalRooms: z.coerce.number().int().min(1, "At least 1 room"),
   messSize: z.coerce.number().int().min(1, "At least 1 member"),

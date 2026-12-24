@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Bell, Building2, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { getRoleTheme } from "@/lib/roleTheme";
@@ -9,6 +10,11 @@ import { getRoleTheme } from "@/lib/roleTheme";
 export function DashboardSidebar() {
   const { user, studentProfile } = useAuth();
   const pathname = usePathname();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.avatarUrl]);
 
   if (!user) return null;
 
@@ -32,10 +38,11 @@ export function DashboardSidebar() {
     <aside className="no-print w-full shrink-0 md:w-60">
       <div className="rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex items-center gap-3 border-b border-slate-100 px-2 pb-3">
-          {user.avatarUrl ? (
+          {user.avatarUrl && !avatarFailed ? (
             <img
               src={user.avatarUrl}
               alt={user.fullName}
+              onError={() => setAvatarFailed(true)}
               className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
             />
           ) : (
@@ -52,7 +59,7 @@ export function DashboardSidebar() {
             <span
               className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${theme.badgeClass}`}
             >
-              {theme.label}
+              {user.role}
             </span>
           </div>
         </div>

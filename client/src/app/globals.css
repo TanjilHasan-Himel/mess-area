@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-jakarta), var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-tiro-bangla), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
@@ -41,6 +41,19 @@ input:-webkit-autofill:focus {
 
 .animate-fade-up {
   animation: fadeUp 0.22s ease-out both;
+}
+
+@keyframes progressSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.animate-line-progress {
+  animation: progressSlide 1.1s ease-in-out infinite;
 }
 
 @page {

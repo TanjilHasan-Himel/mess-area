@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import {
-  Hind_Siliguri,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
+  Tiro_Bangla,
 } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
@@ -15,10 +15,10 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const hindSiliguri = Hind_Siliguri({
+const tiroBangla = Tiro_Bangla({
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-hind-siliguri",
+  weight: "400",
+  variable: "--font-tiro-bangla",
   display: "swap",
 });
 
@@ -42,7 +42,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${hindSiliguri.variable} ${mono.variable}`}
+      className={`${jakarta.variable} ${tiroBangla.variable} ${mono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-white font-sans text-[#141413] antialiased">
         <AuthProvider>

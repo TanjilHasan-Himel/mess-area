@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "./NotificationBell";
 import { getRoleTheme } from "@/lib/roleTheme";
@@ -13,6 +13,11 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.avatarUrl]);
 
   const dashboardHref = user ? `/dashboard/${user.role}` : "/login";
   const theme = getRoleTheme(user, studentProfile);
@@ -62,10 +67,11 @@ export function Header() {
                 href={dashboardHref}
                 className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${theme.accentBorder} ${theme.softBg} ${theme.accentText}`}
               >
-                {user.avatarUrl ? (
+                {user.avatarUrl && !avatarFailed ? (
                   <img
                     src={user.avatarUrl}
                     alt={user.fullName}
+                    onError={() => setAvatarFailed(true)}
                     className="h-5 w-5 rounded-full object-cover"
                   />
                 ) : (

@@ -10,6 +10,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatsCard, StatusChart } from "@/components/dashboard/StatsCard";
 import { SeatForm } from "@/components/seats/SeatForm";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { BdMobileInput } from "@/components/ui/BdMobileInput";
 import { DashboardSkeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -778,17 +779,14 @@ export default function ManagerDashboardPage() {
                     <label className="block text-xs font-medium text-slate-700">
                       Contact Mobile *
                     </label>
-                    <input
-                      type="tel"
+                    <BdMobileInput
                       value={hostelForm.contactMobile}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setHostelForm({
                           ...hostelForm,
-                          contactMobile: e.target.value,
+                          contactMobile: val,
                         })
                       }
-                      className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                      required
                     />
                   </div>
                   <div>
